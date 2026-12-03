@@ -84,6 +84,9 @@ One Charmera Millennium Edition, which originally had a blue UI, an OV9732-famil
 624-byte no-EXIF photo header:
 - The stock SD updater accepted the install file, and Upgrade ran to 100 %.
 - Live view works after the install.
+- A photo taken with UltraMax 400 saved at 1440x1080, with the film border and name. Colours
+  look plausible on first sight; the gain factor still needs a proper look.
+- The PLAY menu changed a setting and saved it to `HACK.INI`, and the next boot read it back.
 - `HACKLOG.TXT` matched the emulator line for line. The only differences were run-time values:
   load address 0x2e1398, the click sound id (6) and the stored language. No `skip` lines.
 - The install replaces the resource pack too, so a Millennium camera ends up with the standard
