@@ -3,7 +3,7 @@
 
 void *memcpy(void *d, const void *s, unsigned n);
 
-static char log_buf[2048];
+static char log_buf[4096];   /* 16 films log about 1.9 KB */
 static int log_len;
 
 /* Formats one entry with the firmware's sprintf. Up to four word-sized arguments. */

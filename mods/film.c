@@ -68,7 +68,8 @@
 #include "fw.h"
 #include "mods.h"
 
-#define MODES 12
+#define MODES 16          /* table size: 12 film looks + 4 Millennium-style looks */
+static int modes = 12;    /* modes in use: 16 when extra_modes is on */
 
 #define cdsp_color_a ((int (*)(int, int, int, int))FW_CDSP_COLOR_A)  /* command 0x30000013 */
 #define cdsp_color_b ((int (*)(int, int, int, int))FW_CDSP_COLOR_B)  /* command 0x30000014 */
@@ -93,10 +94,14 @@ static int looks[MODES][4] = {
     {  14, -8, 30, 30 },  /*  9 Vision3 500T: tungsten film in daylight, teal-blue */
     {   0,  0,  0,  0 },  /* 10 Tri-X 400: black and white */
     {  -4,  3,  0,  0 },  /* 11 BW400CN: warm-toned black and white */
+    {  -6, 14, 30, 34 },  /* 12 Coral: pink-orange (Millennium-style, guessed) */
+    { -16,  6, 30, 30 },  /* 13 Honey: golden yellow */
+    {  12,-10, 28, 26 },  /* 14 Teal: cyan-green, softer */
+    {  12, 12, 30, 30 },  /* 15 Violet: purple */
 };
 
 /* Per-film exposure in 1/3 stops, added to the global "exposure" setting. */
-static int film_ev[MODES] = { 0, 1, 1, 1, 0, 0, 0, -1, -1, 0, 0, 0 };
+static int film_ev[MODES] = { 0, 1, 1, 1, 0, 0, 0, -1, -1, 0, 0, 0, 0, 0, 0, 0 };
 static int exposure;
 
 /* Per-film tone: contrast (S-curve strength, -100..100) and fade (black level, 0..64). */
@@ -113,6 +118,10 @@ static int tone[MODES][2] = {
     {-20, 10 },  /*  9 Vision3 500T */
     { 45,  0 },  /* 10 Tri-X 400 */
     {-10,  6 },  /* 11 BW400CN */
+    { 10,  4 },  /* 12 Coral */
+    { 15,  6 },  /* 13 Honey */
+    { 20,  0 },  /* 14 Teal */
+    { 20,  4 },  /* 15 Violet */
 };
 static int contrast;
 
@@ -123,7 +132,7 @@ static const char wb_names[WB_MODES][12] = { "AUTO", "DAYLIGHT", "CLOUDY", "TUNG
 #define fw_set_wb ((void (*)(int wb))FW_SET_WB)
 
 /* Per-film sharpness: offset added to the stock edge strengths (0 = camera default). */
-static int film_sharp[MODES] = { 0, -8, -8, -8, 8, 0, -8, 4, 8, -12, 12, -4 };
+static int film_sharp[MODES] = { 0, -8, -8, -8, 8, 0, -8, 4, 8, -12, 12, -4, 0, 0, 0, 0 };
 static int edge_orig[2] = { -1, -1 };   /* stock values from sensor start-up */
 #define fw_edge_send   ((int (*)(int normal, int low))FW_EDGE_SEND)  /* commands 0x0b, 0x0c */
 #define fw_edge_hw     ((void (*)(int gain))FW_EDGE_HW)
@@ -139,10 +148,11 @@ static u32 gamma_buf[128];
 #define EV_ZERO    6
 
 /* Per-film border: on/off and style. */
-static int film_border[MODES] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+static int film_border[MODES] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
 static const unsigned char border_style[MODES] = {
     BORDER_NEGATIVE, BORDER_NEGATIVE, BORDER_NEGATIVE, BORDER_NEGATIVE, BORDER_NEGATIVE,
     BORDER_NEGATIVE, BORDER_NEGATIVE, BORDER_SLIDE, BORDER_SLIDE, BORDER_NEGATIVE, BORDER_MONO, BORDER_MONO,
+    BORDER_SLIDE, BORDER_SLIDE, BORDER_SLIDE, BORDER_SLIDE,
 };
 static int borders_on = 1;      /* film_borders: off hides all of them */
 static int frame_number;
@@ -150,6 +160,7 @@ static int frame_number;
 static const char names[MODES][16] = {
     "Gold 200", "Portra 160", "Portra 400", "Portra 800", "Ektar 100", "UltraMax 400",
     "ColorPlus 200", "Ektachrome E100", "Kodachrome 64", "Vision3 500T", "Tri-X 400", "BW400CN",
+    "Coral", "Honey", "Teal", "Violet",
 };
 
 /* EV table step for a mode: step 0 is +2 EV, step 12 is -2 EV. */
@@ -202,7 +213,7 @@ static void film_gamma_load(const u32 *table)
 {
     int mode = *(volatile unsigned char *)FW_MODE_BYTE;
     gamma_stock = table;
-    gamma_apply(mode < MODES ? mode : 0);
+    gamma_apply(mode < modes ? mode : 0);
 }
 
 static int edge_value(int orig, int mode)
@@ -252,7 +263,7 @@ static void edge_apply(int mode)
 static int film_edge_init(int normal, int low)
 {
     int mode = *(volatile unsigned char *)FW_MODE_BYTE;
-    if (mode >= MODES) mode = 0;
+    if (mode >= modes) mode = 0;
     edge_orig[0] = normal;
     edge_orig[1] = low;
     return fw_edge_send(edge_value(normal, mode), edge_value(low, mode));
@@ -275,7 +286,7 @@ static int film_set(int mode)
 {
     const int *l;
     int r;
-    if (mode < 0 || mode >= MODES) mode = 0;
+    if (mode < 0 || mode >= modes) mode = 0;
     l = looks[mode];
     cdsp_color_a(l[0], l[1], FW_GAIN(l[2]), FW_GAIN(l[3]));
     r = cdsp_color_b(l[0], l[1], FW_GAIN(l[2]), FW_GAIN(l[3]));
@@ -290,14 +301,14 @@ static int film_set(int mode)
 static int film_wb_setting(void)
 {
     int mode = *(volatile unsigned char *)FW_MODE_BYTE;
-    return film_wb[mode < MODES ? mode : 0];
+    return film_wb[mode < modes ? mode : 0];
 }
 
 /* Replaces photo mode's read of the stored EV step. */
 static int film_ev_step(void)
 {
     int mode = *(volatile unsigned char *)FW_MODE_BYTE;
-    return ev_step(mode < MODES ? mode : 0);
+    return ev_step(mode < modes ? mode : 0);
 }
 
 #define MODE_BYTE   (*(volatile unsigned char *)FW_MODE_BYTE)
@@ -312,6 +323,7 @@ static int film_ev_step(void)
 static const char labels[MODES][16] = {
     "GOLD 200", "PORTRA 160", "PORTRA 400", "PORTRA 800", "EKTAR 100", "ULTRAMAX 400",
     "COLORPLUS 200", "EKTACHROME E100", "KODACHROME 64", "VISION3 500T", "TRI-X 400", "BW400CN",
+    "CORAL", "HONEY", "TEAL", "VIOLET",
 };
 
 /* 5x7 font, one byte per row, bit 4 = leftmost column. Order: space, '-', 0-9, A-Z, '+', '/'. */
@@ -398,16 +410,17 @@ static void draw_line(unsigned short *frame, const char *text, int y)
 #define KEY_OFF     0x7006  /* power off */
 
 enum { ROW_EXPOSURE, ROW_CONTRAST, ROW_FADE, ROW_SATURATION, ROW_WARMTH, ROW_WB, ROW_SHARPNESS,
-       ROW_BORDER, ROW_FLASH, ROW_GALLERY, ROWS };
+       ROW_BORDER, ROW_FLASH, ROW_BURST, ROW_LOTTERY, ROW_GRAIN, ROW_GALLERY, ROWS };
 static const char row_names[ROWS][12] = {
-    "EXPOSURE", "CONTRAST", "FADE", "SATURATION", "WARMTH", "WB", "SHARPNESS", "BORDER", "FLASH", "GALLERY",
+    "EXPOSURE", "CONTRAST", "FADE", "SATURATION", "WARMTH", "WB", "SHARPNESS", "BORDER", "FLASH",
+    "BURST", "LOTTERY", "GRAIN", "GALLERY",
 };
-static int menu_open, menu_row, menu_dirty, flash_dirty;
+static int menu_open, menu_row, menu_dirty, flash_dirty, extras_dirty;
 
 static int current_mode(void)
 {
     int mode = MODE_BYTE;
-    return mode < MODES ? mode : 0;
+    return mode < modes ? mode : 0;
 }
 
 /* Text for the selected row, e.g. "EXPOSURE +1 1/3". */
@@ -430,6 +443,18 @@ static void menu_text(char *buf, int mode)
     case ROW_SHARPNESS:  fw_sprintf(buf, "%s %d", row_names[menu_row], film_sharp[mode]); break;
     case ROW_BORDER:     fw_sprintf(buf, "%s %s", row_names[menu_row], film_border[mode] ? "ON" : "OFF"); break;
     case ROW_FLASH:      fw_sprintf(buf, "%s %s", row_names[menu_row], flash_names[flash_mode]); break;
+    case ROW_BURST:      fw_sprintf(buf, "%s %s", row_names[menu_row], extras_burst() ? "ON" : "OFF"); break;
+    case ROW_LOTTERY:    /* range of the random exposure, +/- in 1/3 stops */
+        a = extras_lottery();
+        if (!a) fw_sprintf(buf, "%s OFF", row_names[menu_row]);
+        else if (a % 3 == 0) fw_sprintf(buf, "%s %d", row_names[menu_row], a / 3);
+        else if (a < 3) fw_sprintf(buf, "%s %d/3", row_names[menu_row], a % 3);
+        else fw_sprintf(buf, "%s %d %d/3", row_names[menu_row], a / 3, a % 3);
+        break;
+    case ROW_GRAIN:
+        if (!extras_grain()) fw_sprintf(buf, "%s OFF", row_names[menu_row]);
+        else fw_sprintf(buf, "%s %d", row_names[menu_row], extras_grain());
+        break;
     default:             fw_sprintf(buf, "PLAY = GALLERY"); break;
     }
 }
@@ -453,6 +478,9 @@ static void menu_adjust(int mode, int dir)
         flash_mode = (flash_mode + dir + FLASH_MODES) % FLASH_MODES;
         flash_dirty = 1;
         return;   /* a camera setting, not part of the film */
+    case ROW_BURST:      extras_set_burst(!extras_burst()); extras_dirty = 1; return;
+    case ROW_LOTTERY:    extras_set_lottery(extras_lottery() + dir); extras_dirty = 1; return;
+    case ROW_GRAIN:      extras_set_grain(extras_grain() + 8 * dir); extras_dirty = 1; return;
     default:             return;
     }
     menu_dirty = 1;
@@ -475,9 +503,18 @@ static void menu_close(void)
     static const char flash_values[FLASH_MODES][5] = { "auto", "on", "off" };
     if (menu_dirty) menu_save(current_mode());
     if (flash_dirty) cfg_set("flash", flash_values[flash_mode]);
+    if (extras_dirty) {
+        char v[8];
+        cfg_set("burst", extras_burst() ? "on" : "off");
+        fw_sprintf(v, "%d", extras_lottery());
+        cfg_set("lottery", v);
+        fw_sprintf(v, "%d", extras_grain());
+        cfg_set("grain", v);
+    }
     menu_open = 0;
     menu_dirty = 0;
     flash_dirty = 0;
+    extras_dirty = 0;
     last_mode = -1;  /* show the film name again */
 }
 
@@ -517,7 +554,7 @@ static int film_overlay(unsigned short *frame)
     int mode = MODE_BYTE, len = 0, x, y = FRAME_H - 17, d;
     const char *label;
 
-    if (mode >= MODES) return 0xFF;
+    if (mode >= modes) return 0xFF;
     if (borders_on && film_border[mode]) border_preview(frame, border_style[mode]);
     if (menu_open) {
         char text[24];
@@ -565,8 +602,16 @@ static int photo_number(void)
 static int film_capture(unsigned char *buf, int w, int h)
 {
     int mode = MODE_BYTE;
-    if (mode < MODES && borders_on && film_border[mode])
-        border_draw(buf, w, h, labels[mode], border_style[mode], photo_number());
+    char label[28], note[12];
+    u32 t0 = extras_ticks();
+    note[0] = 0;
+    extras_capture(buf, w, h, note);         /* random exposure, grain (mods/extras.c) */
+    if (mode < modes && borders_on && film_border[mode]) {
+        if (note[0]) fw_sprintf(label, "%s %s", (u32)labels[mode], (u32)note);
+        else fw_sprintf(label, "%s", (u32)labels[mode]);
+        border_draw(buf, w, h, label, border_style[mode], photo_number());
+    }
+    extras_capture_done(t0);
     return 0;
 }
 
@@ -586,7 +631,9 @@ void film_apply(void)
         return;
     }
 
-    for (mode = 0; mode < MODES; mode++) {
+    if (cfg_int("extra_modes", 0)) modes = MODES;   /* limits are raised below, once all else is in */
+
+    for (mode = 0; mode < modes; mode++) {
         int v[10], i, n;
         key[4] = mode < 10 ? '0' + mode : '1';
         key[5] = mode < 10 ? 0 : '0' + mode - 10;
@@ -647,11 +694,21 @@ void film_apply(void)
         log_printf("film: firmware not as expected, setter left alone\r\n");
         return;
     }
+    if (modes > 12) {
+        /* Photo mode cycles modes 0..11: raise both limits ("moveq r0, #11" on the way down,
+           "cmp r0, #11" on the way up) to 15. */
+        if (!(patch32(FW_MODE_WRAP_DOWN, 0x03A0000B, 0x03A0000F) &&
+              patch32(FW_MODE_LIMIT_UP, 0xE350000B, 0xE350000F))) {
+            patch32(FW_MODE_WRAP_DOWN, 0x03A0000F, 0x03A0000B);   /* undo a half-applied pair */
+            modes = 12;
+        }
+        log_printf("film: %d modes\r\n", modes);
+    }
 
     /* Setter entry becomes "ldr pc, [pc, #-4]" followed by film_set's address. */
     RAM32(SETTER + 4) = (u32)film_set;
     RAM32(SETTER) = 0xE51FF004;
-    log_printf("film: 12 looks installed, setter at 0x%08x, gains x%d/32\r\n", (u32)film_set, FW_GAIN_NORMAL);
+    log_printf("film: %d looks installed, setter at 0x%08x, gains x%d/32\r\n", modes, (u32)film_set, FW_GAIN_NORMAL);
     if (show_names) {
         name_frames = cfg_int("film_name_frames", 60);
         log_printf("film: names on screen (%d frames, 0 = always)\r\n", name_frames);

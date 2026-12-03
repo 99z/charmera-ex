@@ -171,6 +171,11 @@ def main():
         mu.mem_write(ctx + 0xE48, struct.pack("<I", d90))
         print(f"    edge settings now: normal {d8c}, low-light {d90}")
         return 0
+    tick = [1000]
+
+    def ticks():  # fake clock: advances 7 ticks per call
+        tick[0] += 7
+        return tick[0]
     queue = [int(x, 0) for x in args.recv.split(",") if x]
 
     def receive():
@@ -189,7 +194,7 @@ def main():
              A["SET_WB"]: record("white balance"),
              A["EDGE_SEND"]: record("edge strengths (cmds 0x0b/0x0c)"),
              A["EDGE_HW"]: record("edge gain hw"),
-             A["EDGE_UPDATE"]: edge_update}
+             A["EDGE_UPDATE"]: edge_update, A["TICKS"]: ticks}
     stray = []
     allowed = set()
 

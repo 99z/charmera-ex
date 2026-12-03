@@ -14,6 +14,7 @@ int main(u32 base)
     cfg_load();
     if (cfg_int("film_modes", 0)) film_apply();      /* replaces the presets */
     else if (cfg_int("presets", 1)) presets_apply();
+    extras_apply();
     sounds_apply();
     boot_apply();
     language_apply();

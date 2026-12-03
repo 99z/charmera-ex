@@ -11,6 +11,20 @@ int language_key(u32 msg);
 int language_active(void);
 int restore_apply(void);
 
+/* Extras (mods/extras.c): hidden firmware features and per-photo effects. */
+void extras_apply(void);
+void extras_capture(unsigned char *buf, int w, int h, char *note);
+void extras_capture_done(u32 t0);
+u32 extras_ticks(void);
+void extras_idle(void);
+int extras_active(void);
+int extras_burst(void);
+void extras_set_burst(int on);
+int extras_lottery(void);
+void extras_set_lottery(int thirds);
+int extras_grain(void);
+void extras_set_grain(int strength);
+
 /* Set by a mod to see photo mode messages first; return 1 to swallow one (mods/keys.c). */
 extern int (*keys_handler)(u32 msg);
 

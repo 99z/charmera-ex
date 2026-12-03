@@ -48,6 +48,10 @@ BUILDS = {
             "SOUND_CLICK_STORE": 0x1E250, "SOUND_POWEROFF_STORE": 0x1E268,
             "SOUND_SHUTTER_STORE": 0x1E280, "NEXT_STATE_LITERAL": 0x6514,
             "LOADER": 0x21624, "LOADER_END": 0x216D0, "LOADER_RESULT": 0x216AC,
+            # photo mode's filter-mode limits: "moveq r0, #0xb" (wrap down) and "cmp r0, #0xb" (up)
+            "MODE_WRAP_DOWN": 0x1DC80, "MODE_LIMIT_UP": 0x1DD14,
+            # pointer to the date-stamp font, set at run time (logged only)
+            "STAMP_FONT_PTR": 0x110E2C,
             # stock updater and what it calls (emulate_updater.py)
             "UPGRADE": 0x2117C, "UPD_FINISHED": 0x30F08, "FLASH_ERASE64K": 0x1B20,
             "FLASH_PROGRAM": 0x1AEC, "FLASH_READ": 0x119C,
@@ -73,7 +77,7 @@ _V012_MOVED = {
     "EDGE_HW": 0x9A478, "EDGE_UPDATE": 0x66A18, "GAMMA_LOAD": 0x98B80, "SET_EV": 0x64AE8,
     "MODE_BYTE": 0x10F985, "SETTINGS": 0x11059C, "EDGE_CTX_PTR": 0x148FDC,
     "PHOTO_PATH": 0x10B268, "CARD_STATE": 0x110AC4, "SOUND_TABLE": 0x110044,
-    "DIRENT": 0x110954, "EDGE_CONFIG": 0xF5AD4,
+    "DIRENT": 0x110954, "EDGE_CONFIG": 0xF5AD4, "STAMP_FONT_PTR": 0x110B2C,
     "EDGE_INIT_CALL": 0x64DD8, "CAPTURE_OVERLAY_CALL": 0x6E460, "GAMMA_LOAD_CALL": 0x66F0C,
     "CAPTURE_TWOTONE_GATE_1": 0x6DFA0, "CAPTURE_TWOTONE_GATE_2": 0x6E42C,
     "UPD_NOP_3": 0x900A8,

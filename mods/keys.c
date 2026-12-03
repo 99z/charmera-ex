@@ -44,6 +44,7 @@ static int photo_receive(void *queue, u32 *msg, void *data, int size)
     for (;;) {
         int r = fw_receive(queue, msg, data, size);
         if (r == -1) return r;
+        extras_idle();
         if (key_log) log_key(*msg);
         if (language_key(*msg)) continue;
         if (!keys_handler || !keys_handler(*msg)) return r;
@@ -72,7 +73,7 @@ void keys_apply(void)
 {
     key_log = cfg_int("key_log", 0);
     if (key_log) key_log_start();
-    if (!key_log && !keys_handler && !language_active()) return;
+    if (!key_log && !keys_handler && !language_active() && !extras_active()) return;
     if (patch32(RECEIVE_CALL, FW_WORD_RECEIVE_CALL, arm_bl(RECEIVE_CALL, (u32)photo_receive))) {
         if (key_log) log_printf("keys: logging photo mode messages to HACKKEYS.TXT\r\n");
     } else {
