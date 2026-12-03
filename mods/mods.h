@@ -17,11 +17,12 @@ void extras_capture(unsigned char *buf, int w, int h, char *note);
 void extras_capture_done(u32 t0);
 u32 extras_ticks(void);
 void extras_idle(void);
+void extras_preview(unsigned short *frame);
 int extras_active(void);
 int extras_burst(void);
 void extras_set_burst(int on);
 int extras_lottery(void);
-void extras_set_lottery(int thirds);
+void extras_set_lottery(int level);
 int extras_grain(void);
 void extras_set_grain(int strength);
 

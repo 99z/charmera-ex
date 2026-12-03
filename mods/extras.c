@@ -7,8 +7,11 @@
  *   stamp_format = 0..2   date order for the stamp
  *   burst = on|off        the firmware's burst shot (settings byte +0x14): after each capture photo
  *                         mode re-fires the shutter, up to 5 photos per press, card required
- *   lottery = 0..6        random exposure per photo, up to +/- this many 1/3 stops, applied to the
- *                         saved photo's luma (digital, no shutter lag); the border shows the value
+ *   lottery = 0..3        colour lottery: every photo gets a new random colour interpretation
+ *                         (a gradient map from brightness to a random 3-5 colour palette, a random
+ *                         tone curve, and some of the original colour, rotated). 1 subtle, 2 medium,
+ *                         3 wild. The next palette is drawn right after each photo and shown on the
+ *                         live view; the border shows its code (e.g. L2-7F3A)
  *   grain = 0..64         film grain strength on saved photos
  *   timing_log = on|off   write C:\HACKTIME.TXT with the ticks each capture spent in the mods
  *                         (ticks are about 1/100 s), written from photo mode's message loop
@@ -26,11 +29,42 @@ typedef unsigned char u8;
 static int lottery, grain, timing;
 static u32 seed;
 
-/* 2^(t/3 / 2.2) in 1/256: exposure change of t thirds of a stop, on gamma-encoded luma. */
-static const unsigned short ev_gain[13] = { 136, 151, 168, 187, 208, 230, 256, 284, 316, 351, 390, 433, 481 };
-
-static u8 lut[256];
 static u8 clamp_tab[768];
+
+/* 127 * sin(2 pi i / 256) */
+static const signed char SIN[256] = {
+       0,    3,    6,    9,   12,   16,   19,   22,   25,   28,   31,   34,   37,   40,   43,   46,
+      49,   51,   54,   57,   60,   63,   65,   68,   71,   73,   76,   78,   81,   83,   85,   88,
+      90,   92,   94,   96,   98,  100,  102,  104,  106,  107,  109,  111,  112,  113,  115,  116,
+     117,  118,  120,  121,  122,  122,  123,  124,  125,  125,  126,  126,  126,  127,  127,  127,
+     127,  127,  127,  127,  126,  126,  126,  125,  125,  124,  123,  122,  122,  121,  120,  118,
+     117,  116,  115,  113,  112,  111,  109,  107,  106,  104,  102,  100,   98,   96,   94,   92,
+      90,   88,   85,   83,   81,   78,   76,   73,   71,   68,   65,   63,   60,   57,   54,   51,
+      49,   46,   43,   40,   37,   34,   31,   28,   25,   22,   19,   16,   12,    9,    6,    3,
+       0,   -3,   -6,   -9,  -12,  -16,  -19,  -22,  -25,  -28,  -31,  -34,  -37,  -40,  -43,  -46,
+     -49,  -51,  -54,  -57,  -60,  -63,  -65,  -68,  -71,  -73,  -76,  -78,  -81,  -83,  -85,  -88,
+     -90,  -92,  -94,  -96,  -98, -100, -102, -104, -106, -107, -109, -111, -112, -113, -115, -116,
+    -117, -118, -120, -121, -122, -122, -123, -124, -125, -125, -126, -126, -126, -127, -127, -127,
+    -127, -127, -127, -127, -126, -126, -126, -125, -125, -124, -123, -122, -122, -121, -120, -118,
+    -117, -116, -115, -113, -112, -111, -109, -107, -106, -104, -102, -100,  -98,  -96,  -94,  -92,
+     -90,  -88,  -85,  -83,  -81,  -78,  -76,  -73,  -71,  -68,  -65,  -63,  -60,  -57,  -54,  -51,
+     -49,  -46,  -43,  -40,  -37,  -34,  -31,  -28,  -25,  -22,  -19,  -16,  -12,   -9,   -6,   -3,
+};
+#define COS(a) SIN[((a) + 64) & 255]
+
+/* One colour interpretation: tables for luma and for the chroma of a 2x2 block, indexed by
+   brightness, plus how much of the original chroma is kept (cc, ss: scale and rotation, 1/128). */
+struct palette {
+    u8 ly[256];
+    short lu[256], lv[256];       /* chroma offsets around neutral (JPEG Cb/Cr units) */
+    unsigned short rgb[256];      /* RGB565 at neutral kept chroma, for the live view */
+    int cc, ss;
+    u32 id;
+    int level;
+};
+static struct palette pals[2];
+static volatile int cur;          /* palette for the next photo and the live view */
+static void palette_next(void);
 
 /* Timing of the last captures, flushed to the card from photo mode's message loop. */
 static char tlog[1600];
@@ -66,56 +100,160 @@ void extras_apply(void)
         SET(0x14) = v ? 1 : 0;
         log_printf("extras: burst %s\r\n", v ? (u32)"on" : (u32)"off");
     }
-    lottery = clampi(cfg_int("lottery", 0), 0, 6);
+    lottery = clampi(cfg_int("lottery", 0), 0, 3);
     grain = clampi(cfg_int("grain", 0), 0, 64);
     timing = cfg_int("timing_log", 0);
     for (i = 0; i < 768; i++) clamp_tab[i] = (u8)clampi(i - 256, 0, 255);
     seed = fw_ticks() ^ 0x5DEECE66u;
-    if (lottery) log_printf("extras: random exposure up to +/-%d/3 stop\r\n", lottery);
+    palette_next();
+    if (lottery) log_printf("extras: colour lottery level %d\r\n", lottery);
     if (grain) log_printf("extras: grain %d\r\n", grain);
     if (timing) log_printf("extras: timing log to HACKTIME.TXT\r\n");
 }
 
-/* "+2/3", "-1 1/3", "+2", "0" for t thirds of a stop. */
-static void ev_text(char *buf, int t)
+/* Random integer in lo..hi from the palette's own generator. */
+static u32 pseed;
+static int prand(int lo, int hi)
 {
-    int a = t < 0 ? -t : t;
-    const char *sign = t < 0 ? "-" : "+";
-    if (!t) fw_sprintf(buf, "0 EV");
-    else if (a % 3 == 0) fw_sprintf(buf, "%s%d EV", (u32)sign, a / 3);
-    else if (a < 3) fw_sprintf(buf, "%s%d/3 EV", (u32)sign, a % 3);
-    else fw_sprintf(buf, "%s%d %d/3", (u32)sign, a / 3, a % 3);
+    pseed = pseed * 1103515245u + 12345u;
+    return lo + (int)((pseed >> 16) % (u32)(hi - lo + 1));
+}
+
+/* Draws a new colour interpretation into p. level 1 subtle, 2 medium, 3 wild. */
+static void palette_make(struct palette *p, int level, u32 id)
+{
+    /* per level: stops, saturation range, wobble chance (of 8) and amplitude, kept colour (1/128),
+       tone curve strength, lift */
+    static const short cfg[3][11] = {
+        /* nmin nmax smin smax wob8 amin amax kmin kmax tone lift */
+        { 3, 3, 30,  60, 2, 15, 30, 64, 90, 32, 12 },
+        { 3, 4, 45,  90, 4, 20, 45, 20, 64, 64, 24 },
+        { 4, 5, 60, 110, 6, 30, 55,  0, 38, 96, 32 },
+    };
+    const short *c = cfg[level - 1];
+    int n, i, k, pos[5], su[5], sv[5], wob = 0, amp = 0, phase = 0, tone, lift, white, keep, th;
+
+    pseed = id;
+    p->id = id;
+    p->level = level;
+    n = prand(c[0], c[1]);
+    pos[0] = 0;
+    pos[n - 1] = 255;
+    for (i = 1; i < n - 1; i++) pos[i] = prand(40, 215);
+    for (i = 1; i < n - 1; i++)               /* sort the inner stops */
+        for (k = i + 1; k < n - 1; k++)
+            if (pos[k] < pos[i]) { int t = pos[i]; pos[i] = pos[k]; pos[k] = t; }
+    for (i = 0; i < n; i++) {
+        int hue = prand(0, 255), sat = prand(c[2], c[3]);
+        int env = SIN[clampi(pos[i], 40, 215) / 2];     /* less colour in deep shadows and highlights */
+        sat = sat * env / 127;
+        su[i] = sat * COS(hue) / 127;
+        sv[i] = sat * SIN[hue] / 127;
+    }
+    if (prand(0, 7) < c[4]) {
+        wob = prand(16, 48);                            /* 1..3 hue cycles, in 1/16 */
+        amp = prand(c[5], c[6]);
+        phase = prand(0, 255);
+    }
+    tone = prand(-c[9], c[9]);
+    lift = prand(0, c[10]);
+    white = 255 - prand(0, 20);
+    keep = prand(c[7], c[8]);
+    th = prand(0, 255);
+    p->cc = keep * COS(th) / 127;
+    p->ss = keep * SIN[th] / 127;
+
+    for (i = 0, k = 0; i < 256; i++) {
+        int t, sm, u, v, f, y, r, g, b;
+        while (k < n - 2 && i > pos[k + 1]) k++;
+        t = (i - pos[k]) * 256 / (pos[k + 1] - pos[k] ? pos[k + 1] - pos[k] : 1);
+        sm = t * t * (768 - 2 * t) >> 16;               /* smoothstep, 0..256 */
+        u = su[k] + ((su[k + 1] - su[k]) * sm >> 8);
+        v = sv[k] + ((sv[k + 1] - sv[k]) * sm >> 8);
+        if (wob) {
+            int m = SIN[i / 2], a = (phase + (wob * i >> 4)) & 255;
+            u += amp * m * COS(a) / (127 * 127);
+            v += amp * m * SIN[a] / (127 * 127);
+        }
+        f = i + tone * (i * i / 255 - i) / 128;         /* monotonic contrast curve */
+        y = lift + (white - lift) * f / 255;
+        p->ly[i] = (u8)clampi(y, 0, 255);
+        p->lu[i] = (short)u;
+        p->lv[i] = (short)v;
+        y = p->ly[i];
+        r = clampi(y + (359 * v >> 8), 0, 255);
+        g = clampi(y - ((88 * u + 183 * v) >> 8), 0, 255);
+        b = clampi(y + (454 * u >> 8), 0, 255);
+        p->rgb[i] = (unsigned short)(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
+    }
+}
+
+/* Draws the palette for the next photo (and the live view). */
+static void palette_next(void)
+{
+    int other = cur ^ 1;
+    if (!lottery) return;
+    palette_make(&pals[other], lottery, rnd() ^ fw_ticks());
+    cur = other;
+}
+
+/* Live view (called from film_overlay with the 160x80 RGB565 preview): brightness through the
+   next photo's palette. Kept original colour is left out here; the photo has it. */
+void extras_preview(unsigned short *frame)
+{
+    const unsigned short *rgb;
+    int y, x;
+    if (!lottery) return;
+    rgb = pals[cur].rgb;
+    for (y = 0; y < 80; y++) {
+        unsigned short *row = frame + y * 160;
+        for (x = 24; x < 136; x++) {
+            unsigned p = row[x];
+            int r = (p >> 8) & 0xF8, g = (p >> 3) & 0xFC, b = (p << 3) & 0xF8;
+            row[x] = rgb[(77 * r + 150 * g + 29 * b) >> 8];
+        }
+    }
+}
+
+/* Applies palette p to the GP420 photo. */
+static void palette_apply(const struct palette *p, u8 *buf, int w, int h)
+{
+    const u8 *cl = clamp_tab + 256, *ly = p->ly;
+    const short *lu = p->lu, *lv = p->lv;
+    int cc = p->cc, ss = p->ss, pair, x;
+    for (pair = 0; pair < h / 2; pair++) {
+        u8 *ye = buf + pair * 3 * w, *c = ye + w, *yo = c + w;
+        for (x = 0; x < w; x += 2) {
+            int yb = (ye[x] + ye[x + 1] + yo[x] + yo[x + 1]) >> 2;
+            int u = c[x] - 128, v = c[x + 1] - 128;
+            c[x]     = cl[128 + lu[yb] + ((cc * u - ss * v) >> 7)];
+            c[x + 1] = cl[128 + lv[yb] + ((ss * u + cc * v) >> 7)];
+            ye[x] = ly[ye[x]];
+            ye[x + 1] = ly[ye[x + 1]];
+            yo[x] = ly[yo[x]];
+            yo[x + 1] = ly[yo[x + 1]];
+        }
+    }
 }
 
 /* Called from film_capture() with the full-size GP420 photo (3*w bytes per 2 lines:
    even luma, chroma, odd luma) before the border is drawn. note gets text for the border. */
 void extras_capture(u8 *buf, int w, int h, char *note)
 {
-    int pair, x, t = 0;
+    int pair, x;
     const u8 *cl = clamp_tab + 256;
+    int used = cur;
 
-    if (lottery) {
-        u32 r = rnd() ^ fw_ticks();
-        t = (int)((r >> 16) % (u32)(2 * lottery + 1)) - lottery;
-        ev_text(note, t);
+    t_fx = 0;
+    if (lottery && pals[used].level) {
+        palette_apply(&pals[used], buf, w, h);
+        fw_sprintf(note, "L%d-%04X", pals[used].level, pals[used].id & 0xFFFF);
+        t_fx = 1;
     }
-    if (!t && !grain) {
-        t_fx = 0;
-        return;
-    }
-    if (t) {
-        int g = ev_gain[t + 6], i;
-        for (i = 0; i < 256; i++) lut[i] = (u8)clampi((i * g + 128) >> 8, 0, 255);
-    }
-    for (pair = 0; pair < h / 2; pair++) {
-        u8 *ye = buf + pair * 3 * w, *yo = ye + 2 * w;
-        if (t) {
-            for (x = 0; x < w; x++) {
-                ye[x] = lut[ye[x]];
-                yo[x] = lut[yo[x]];
-            }
-        }
-        if (grain) {
+    if (grain) {
+        t_fx = 1;
+        for (pair = 0; pair < h / 2; pair++) {
+            u8 *ye = buf + pair * 3 * w, *yo = ye + 2 * w;
             for (x = 0; x < w; x += 2) {
                 u32 s = rnd();
                 ye[x]     = cl[ye[x]     + (((int)(s & 0xFF) - 128) * grain >> 7)];
@@ -125,7 +263,7 @@ void extras_capture(u8 *buf, int w, int h, char *note)
             }
         }
     }
-    t_fx = 1;
+    palette_next();                  /* a new interpretation for the next photo */
 }
 
 /* Called at the end of film_capture() with the ticks at its start. */
@@ -161,6 +299,10 @@ int extras_active(void)
 int extras_burst(void) { return SET(0x14) != 0; }
 void extras_set_burst(int on) { SET(0x14) = on ? 1 : 0; }
 int extras_lottery(void) { return lottery; }
-void extras_set_lottery(int thirds) { lottery = clampi(thirds, 0, 6); }
+void extras_set_lottery(int level)
+{
+    lottery = clampi(level, 0, 3);
+    palette_next();
+}
 int extras_grain(void) { return grain; }
 void extras_set_grain(int strength) { grain = clampi(strength, 0, 64); }

@@ -444,12 +444,9 @@ static void menu_text(char *buf, int mode)
     case ROW_BORDER:     fw_sprintf(buf, "%s %s", row_names[menu_row], film_border[mode] ? "ON" : "OFF"); break;
     case ROW_FLASH:      fw_sprintf(buf, "%s %s", row_names[menu_row], flash_names[flash_mode]); break;
     case ROW_BURST:      fw_sprintf(buf, "%s %s", row_names[menu_row], extras_burst() ? "ON" : "OFF"); break;
-    case ROW_LOTTERY:    /* range of the random exposure, +/- in 1/3 stops */
-        a = extras_lottery();
-        if (!a) fw_sprintf(buf, "%s OFF", row_names[menu_row]);
-        else if (a % 3 == 0) fw_sprintf(buf, "%s %d", row_names[menu_row], a / 3);
-        else if (a < 3) fw_sprintf(buf, "%s %d/3", row_names[menu_row], a % 3);
-        else fw_sprintf(buf, "%s %d %d/3", row_names[menu_row], a / 3, a % 3);
+    case ROW_LOTTERY:    /* colour lottery level: off, 1 subtle .. 3 wild */
+        if (!extras_lottery()) fw_sprintf(buf, "%s OFF", row_names[menu_row]);
+        else fw_sprintf(buf, "%s %d", row_names[menu_row], extras_lottery());
         break;
     case ROW_GRAIN:
         if (!extras_grain()) fw_sprintf(buf, "%s OFF", row_names[menu_row]);
@@ -554,6 +551,7 @@ static int film_overlay(unsigned short *frame)
     int mode = MODE_BYTE, len = 0, x, y = FRAME_H - 17, d;
     const char *label;
 
+    extras_preview(frame);           /* colour lottery: the next photo's palette */
     if (mode >= modes) return 0xFF;
     if (borders_on && film_border[mode]) border_preview(frame, border_style[mode]);
     if (menu_open) {

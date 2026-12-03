@@ -42,8 +42,11 @@ def main():
                     help="set a RAM byte before the calls (e.g. the filter mode at 0x10fc85)")
     ap.add_argument("--png", help="save the FRAME preview buffer as a PNG after the calls")
     ap.add_argument("--count", action="store_true", help="print payload instructions per call")
-    ap.add_argument("--gp420", metavar="WxH:OUT.png",
-                    help="r0 = GP420 passes a test photo buffer, saved half size to OUT.png")
+    ap.add_argument("--gp420", metavar="WxH:OUT.png[:IN.jpg]",
+                    help="r0 = GP420 passes a test photo buffer (a grey ramp, or IN.jpg resized; needs "
+                         "Pillow), saved half size to OUT.png")
+    ap.add_argument("--frame-image", metavar="IN.jpg",
+                    help="fill the FRAME preview with IN.jpg resized to 160x80 (needs Pillow)")
     ap.add_argument("--card", action="append", default=[], metavar="NAME:SIZE",
                     help="a file on the fake card, seen by find-first and fstat")
     ap.add_argument("--recv", default="", metavar="ID,ID,...",
@@ -261,9 +264,27 @@ def main():
     if args.gp420:
         gw, gh = (int(x) for x in args.gp420.split(":")[0].split("x"))
         mu.mem_map(GP, (3 * gw * (gh // 2) + 0xFFFF) & ~0xFFFF)
-        for k in range(gh // 2):
-            ramp = bytes((40 + 170 * x // gw) for x in range(gw))
-            mu.mem_write(GP + 3 * gw * k, ramp + bytes([128]) * gw + ramp)
+        parts = args.gp420.split(":")
+        if len(parts) > 2:
+            from PIL import Image
+            im = Image.open(parts[2]).convert("YCbCr").resize((gw, gh))
+            yy, cb, cr = (c.tobytes() for c in im.split())
+            cbh = Image.frombytes("L", (gw, gh), cb).resize((gw // 2, gh // 2)).tobytes()
+            crh = Image.frombytes("L", (gw, gh), cr).resize((gw // 2, gh // 2)).tobytes()
+            for k in range(gh // 2):
+                chroma = bytes(v for j in range(gw // 2) for v in (cbh[k * (gw // 2) + j], crh[k * (gw // 2) + j]))
+                mu.mem_write(GP + 3 * gw * k, yy[2 * k * gw:(2 * k + 1) * gw] + chroma
+                             + yy[(2 * k + 1) * gw:(2 * k + 2) * gw])
+        else:
+            for k in range(gh // 2):
+                ramp = bytes((40 + 170 * x // gw) for x in range(gw))
+                mu.mem_write(GP + 3 * gw * k, ramp + bytes([128]) * gw + ramp)
+    if args.frame_image:
+        from PIL import Image
+        im = Image.open(args.frame_image).convert("RGB").resize((W, H))
+        px = im.tobytes()
+        mu.mem_write(FRAME, b"".join(struct.pack("<H", (px[i] & 0xF8) << 8 | (px[i + 1] & 0xFC) << 3 | px[i + 2] >> 3)
+                                     for i in range(0, len(px), 3)))
     for spec in args.poke:
         a, v = (int(x, 0) for x in spec.split(":"))
         mu.mem_write(a, bytes([v]))
