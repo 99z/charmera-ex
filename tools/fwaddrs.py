@@ -52,6 +52,25 @@ BUILDS = {
             "MODE_WRAP_DOWN": 0x1DC80, "MODE_LIMIT_UP": 0x1DD14,
             # pointer to the date-stamp font, set at run time (logged only)
             "STAMP_FONT_PTR": 0x110E2C,
+            # UI theme: the resource image decoder (GPZP -> RGB565), its UI call sites, and the two
+            # literal words holding the yellow menu-background fill (0xF609F609)
+            "IMG_DECODE": 0xFB8, "IMG_CALL_BLIT": 0x18648, "IMG_CALL_DET": 0x1AF1C,
+            "IMG_CALL_HOME": 0x24FA0, "IMG_CALL_PLAY": 0x75680,
+            "UI_FILL_1": 0x178A0, "UI_FILL_2": 0x19030,
+            # the word-fill routine and its two calls that fill those backgrounds (160x80)
+            "WORD_FILL": 0x4AC, "UI_FILL_CALL_1": 0x17068, "UI_FILL_CALL_2": 0x18B2C,
+            "UI_FILL_CALL_3": 0x17C60, "UI_FILL_CALL_4": 0x17E6C, "UI_FILL_CALL_5": 0x17EC8,
+            "UI_FILL_CALL_6": 0x18030, "UI_FILL_CALL_7": 0x19F80,
+            # Settings page: its handler (entry hooked), the string lookup (lang, id) and its two
+            # calls, and the page's item list (string ids; FORMAT 0x38 is item 6)
+            "SETTINGS_HANDLER": 0x19270, "STR_LOOKUP": 0x23760, "STR_CALL_1": 0x23914,
+            "STR_CALL_2": 0x24BD4, "SETTINGS_ITEMS": 0xFFCBA,
+            # literal holding the UI draw state's address; state+0x18 -> {buffer, offset}, the
+            # 160x80 screen being drawn (see 0x17000)
+            "UI_STATE_LIT": 0x16FF4,
+            # resource pack access as the stock frame loader (0xeab4) uses it: open by name,
+            # size, read (photo frames F_*.GPZP and preview overlays PV0*.GPZP)
+            "RES_OPEN": 0x1310, "RES_SIZE": 0x173C, "RES_READ": 0x1520,
             # stock updater and what it calls (emulate_updater.py)
             "UPGRADE": 0x2117C, "UPD_FINISHED": 0x30F08, "FLASH_ERASE64K": 0x1B20,
             "FLASH_PROGRAM": 0x1AEC, "FLASH_READ": 0x119C,
@@ -63,6 +82,12 @@ BUILDS = {
             "EV_READ_CALL": 0xEB000910, "WB_READ_CALL": 0xEB000AC2, "EDGE_INIT_CALL": 0xEBFFFFA1,
             "CAPTURE_OVERLAY_CALL": 0xEBFE8307, "GAMMA_LOAD_CALL": 0xEB00C6F1,
             "FILTER_ICON_CALL": 0xEB000FB8, "RECEIVE_CALL": 0xEB00210A,
+            "IMG_CALL_BLIT": 0xEBFFA25A, "IMG_CALL_DET": 0xEBFF9825, "IMG_CALL_HOME": 0xEBFF7004,
+            "IMG_CALL_PLAY": 0xEBFE2E4C,
+            "UI_FILL_CALL_1": 0xEBFFA50F, "UI_FILL_CALL_2": 0xEBFF9E5E,
+            "UI_FILL_CALL_3": 0xEBFFA211, "UI_FILL_CALL_4": 0xEBFFA18E, "UI_FILL_CALL_5": 0xEBFFA177,
+            "UI_FILL_CALL_6": 0xEBFFA11D, "UI_FILL_CALL_7": 0xEBFF9949,
+            "STR_CALL_1": 0xEBFFFF91, "STR_CALL_2": 0xEBFFFAE1,
         },
     },
 }
@@ -78,6 +103,7 @@ _V012_MOVED = {
     "MODE_BYTE": 0x10F985, "SETTINGS": 0x11059C, "EDGE_CTX_PTR": 0x148FDC,
     "PHOTO_PATH": 0x10B268, "CARD_STATE": 0x110AC4, "SOUND_TABLE": 0x110044,
     "DIRENT": 0x110954, "EDGE_CONFIG": 0xF5AD4, "STAMP_FONT_PTR": 0x110B2C,
+    "IMG_CALL_PLAY": 0x759FC, "SETTINGS_ITEMS": 0xFFCE2,
     "EDGE_INIT_CALL": 0x64DD8, "CAPTURE_OVERLAY_CALL": 0x6E460, "GAMMA_LOAD_CALL": 0x66F0C,
     "CAPTURE_TWOTONE_GATE_1": 0x6DFA0, "CAPTURE_TWOTONE_GATE_2": 0x6E42C,
     "UPD_NOP_3": 0x900A8,
@@ -88,7 +114,8 @@ BUILDS["v012"] = {
     "gain_normal": 48,
     "addr": {**BUILDS["v008"]["addr"], **_V012_MOVED},
     "words": {**BUILDS["v008"]["words"],
-              "CAPTURE_OVERLAY_CALL": 0xEBFE8228, "GAMMA_LOAD_CALL": 0xEB00C71B},
+              "CAPTURE_OVERLAY_CALL": 0xEBFE8228, "GAMMA_LOAD_CALL": 0xEB00C71B,
+              "IMG_CALL_PLAY": 0xEBFE2D6D},
 }
 
 

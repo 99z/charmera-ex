@@ -50,6 +50,10 @@ void log_flush(void);
    "on"/"yes"/"true" read as 1, "off"/"no"/"false" as 0, otherwise a decimal number. */
 void cfg_load(void);
 int cfg_int(const char *name, int def);
+/* Index of the value among n lower-case words stored every stride bytes from words (a
+   char[n][stride] table: payloads cannot hold tables of pointers), matched ignoring case; else
+   the value as a decimal number; else def. */
+int cfg_word(const char *name, const char *words, int stride, int n, int def);
 /* Reads up to n space-separated decimal numbers; returns how many were found (0 if missing). */
 int cfg_ints(const char *name, int *out, int n);
 /* Sets "name = value" in HACK.INI: replaces the line for name (or a "#name" line), else

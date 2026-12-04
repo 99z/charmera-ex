@@ -44,7 +44,8 @@
  *
  * Border (10th number of filmN, film_borders, and the menu): the capture path calls the stock
  * frame overlay (0xed08) with the full-size photo at 0x6e0e4, before JPEG encoding. That call
- * now goes to film_capture(), which draws mods/border.c into the photo.
+ * now goes to film_capture(), which draws mods/border.c into the photo, or one of the four
+ * stock frames (mods/frames.c): 10th number 0 off, 1 film border, 2-5 stock frames.
  *
  * Menu (setting film_menu, needs film_names): in photo mode the play button opens a menu
  * drawn on the preview for the current film (exposure, contrast, fade, saturation,
@@ -80,7 +81,7 @@ static int modes = 12;    /* modes in use: 16 when extra_modes is on */
    "film<N> = u_off v_off u_gain v_gain [exposure [contrast [fade [wb [sharpness [border]]]]]]"
    (exposure in 1/3 stops; contrast -100..100; fade 0..64 lifts the blacks;
    wb 0 auto, 1 daylight, 2 cloudy, 3 tungsten, 4 fluorescent; sharpness -30..150;
-   border 0 off, 1 on as a 10th number). */
+   border 0 off, 1 film border, 2-5 stock frames STRIP/DESKTOP/STICKERS/1987 as a 10th number). */
 static int looks[MODES][4] = {
     {  -8,  5, 38, 38 },  /*  0 Gold 200: warm, golden, punchy */
     {  -3,  2, 28, 28 },  /*  1 Portra 160: neutral-warm, gentle colour */
@@ -147,7 +148,9 @@ static u32 gamma_buf[128];
 #define EV_STEPS   13
 #define EV_ZERO    6
 
-/* Per-film border: on/off and style. */
+/* Per-film border: 0 off, 1 the film border (mods/border.c, style per film below),
+   2.. the stock frames (mods/frames.c). */
+#define BORDER_CHOICES (2 + FRAMES)
 static int film_border[MODES] = { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
 static const unsigned char border_style[MODES] = {
     BORDER_NEGATIVE, BORDER_NEGATIVE, BORDER_NEGATIVE, BORDER_NEGATIVE, BORDER_NEGATIVE,
@@ -155,6 +158,14 @@ static const unsigned char border_style[MODES] = {
     BORDER_SLIDE, BORDER_SLIDE, BORDER_SLIDE, BORDER_SLIDE,
 };
 static int borders_on = 1;      /* film_borders: off hides all of them */
+/* border = per-film | off | film | strip | desktop | stickers | 1987: one border for every film
+   (0..5, the menu changes it for all films), or -1 = each film's own (10th number of filmN).
+   Missing: one for all, starting from film 0's. */
+static int border_all = -1, border_dirty;
+static const char border_words[BORDER_CHOICES + 1][9] = {
+    "off", "film", "strip", "desktop", "stickers", "1987", "per-film",
+};
+static int border_of(int mode) { return border_all >= 0 ? border_all : film_border[mode]; }
 static int frame_number;
 
 static const char names[MODES][16] = {
@@ -390,6 +401,13 @@ static void draw_text(unsigned short *frame, const char *s, int x, int y, int ox
 }
 
 /* Draws one line of outlined text, centred in the visible part of the preview. */
+/* Menu and film-name text: orange, or the UI theme's colour. */
+static unsigned short text_colour(void)
+{
+    unsigned short c = theme_text_colour();
+    return c ? c : TEXT_LIGHT;
+}
+
 static void draw_line(unsigned short *frame, const char *text, int y)
 {
     int len = 0, x, d;
@@ -397,7 +415,7 @@ static void draw_line(unsigned short *frame, const char *text, int y)
     x = VIS_X0 + (VIS_X1 - VIS_X0 - (len * 7 - 1)) / 2;
     for (d = 0; d < 9; d++)
         if (d != 4) draw_text(frame, text, x, y, d % 3 - 1, d / 3 - 1, TEXT_DARK);
-    draw_text(frame, text, x, y, 0, 0, TEXT_LIGHT);
+    draw_text(frame, text, x, y, 0, 0, text_colour());
 }
 
 /* ---- In-camera menu: play opens it in photo mode (see menu_key) ---- */
@@ -410,10 +428,10 @@ static void draw_line(unsigned short *frame, const char *text, int y)
 #define KEY_OFF     0x7006  /* power off */
 
 enum { ROW_EXPOSURE, ROW_CONTRAST, ROW_FADE, ROW_SATURATION, ROW_WARMTH, ROW_WB, ROW_SHARPNESS,
-       ROW_BORDER, ROW_FLASH, ROW_BURST, ROW_LOTTERY, ROW_GRAIN, ROW_GALLERY, ROWS };
+       ROW_BORDER, ROW_FLASH, ROW_BURST, ROW_LOTTERY, ROW_GRAIN, ROW_PIXEL, ROW_GALLERY, ROWS };
 static const char row_names[ROWS][12] = {
     "EXPOSURE", "CONTRAST", "FADE", "SATURATION", "WARMTH", "WB", "SHARPNESS", "BORDER", "FLASH",
-    "BURST", "LOTTERY", "GRAIN", "GALLERY",
+    "BURST", "LOTTERY", "GRAIN", "PIXEL", "GALLERY",
 };
 static int menu_open, menu_row, menu_dirty, flash_dirty, extras_dirty;
 
@@ -441,13 +459,17 @@ static void menu_text(char *buf, int mode)
     case ROW_WARMTH:     fw_sprintf(buf, "%s %d", row_names[menu_row], (looks[mode][1] - looks[mode][0]) / 2); break;
     case ROW_WB:         fw_sprintf(buf, "%s %s", row_names[menu_row], wb_names[film_wb[mode]]); break;
     case ROW_SHARPNESS:  fw_sprintf(buf, "%s %d", row_names[menu_row], film_sharp[mode]); break;
-    case ROW_BORDER:     fw_sprintf(buf, "%s %s", row_names[menu_row], film_border[mode] ? "ON" : "OFF"); break;
+    case ROW_BORDER:
+        fw_sprintf(buf, "%s %s", row_names[menu_row],
+                   border_of(mode) >= 2 ? frames_name(border_of(mode) - 2) : border_of(mode) ? "FILM" : "OFF");
+        break;
     case ROW_FLASH:      fw_sprintf(buf, "%s %s", row_names[menu_row], flash_names[flash_mode]); break;
     case ROW_BURST:      fw_sprintf(buf, "%s %s", row_names[menu_row], extras_burst() ? "ON" : "OFF"); break;
     case ROW_LOTTERY:    /* colour lottery level: off, 1 subtle .. 3 wild */
         if (!extras_lottery()) fw_sprintf(buf, "%s OFF", row_names[menu_row]);
         else fw_sprintf(buf, "%s %d", row_names[menu_row], extras_lottery());
         break;
+    case ROW_PIXEL:      fw_sprintf(buf, "%s %s", row_names[menu_row], pixel_name()); break;
     case ROW_GRAIN:
         if (!extras_grain()) fw_sprintf(buf, "%s OFF", row_names[menu_row]);
         else fw_sprintf(buf, "%s %d", row_names[menu_row], extras_grain());
@@ -468,7 +490,12 @@ static void menu_adjust(int mode, int dir)
     case ROW_WB:         film_wb[mode] = (film_wb[mode] + dir + WB_MODES) % WB_MODES; break;
     case ROW_SHARPNESS:  film_sharp[mode] = clamp(film_sharp[mode] + 6 * dir, -30, 150); break;
     case ROW_BORDER:
-        film_border[mode] = !film_border[mode];
+        if (border_all >= 0) {
+            border_all = (border_all + dir + BORDER_CHOICES) % BORDER_CHOICES;
+            border_dirty = 1;
+            return;
+        }
+        film_border[mode] = (film_border[mode] + dir + BORDER_CHOICES) % BORDER_CHOICES;
         menu_dirty = 1;
         return;   /* the preview shows it on the next frame */
     case ROW_FLASH:
@@ -478,6 +505,7 @@ static void menu_adjust(int mode, int dir)
     case ROW_BURST:      extras_set_burst(!extras_burst()); extras_dirty = 1; return;
     case ROW_LOTTERY:    extras_set_lottery(extras_lottery() + dir); extras_dirty = 1; return;
     case ROW_GRAIN:      extras_set_grain(extras_grain() + 8 * dir); extras_dirty = 1; return;
+    case ROW_PIXEL:      pixel_set_mode(pixel_mode() + dir); extras_dirty = 1; return;
     default:             return;
     }
     menu_dirty = 1;
@@ -500,6 +528,7 @@ static void menu_close(void)
     static const char flash_values[FLASH_MODES][5] = { "auto", "on", "off" };
     if (menu_dirty) menu_save(current_mode());
     if (flash_dirty) cfg_set("flash", flash_values[flash_mode]);
+    if (border_dirty) cfg_set("border", border_words[border_all]);
     if (extras_dirty) {
         char v[8];
         cfg_set("burst", extras_burst() ? "on" : "off");
@@ -507,10 +536,13 @@ static void menu_close(void)
         cfg_set("lottery", v);
         fw_sprintf(v, "%d", extras_grain());
         cfg_set("grain", v);
+        fw_sprintf(v, "%d", pixel_mode());
+        cfg_set("pixel", v);
     }
     menu_open = 0;
     menu_dirty = 0;
     flash_dirty = 0;
+    border_dirty = 0;
     extras_dirty = 0;
     last_mode = -1;  /* show the film name again */
 }
@@ -552,8 +584,10 @@ static int film_overlay(unsigned short *frame)
     const char *label;
 
     extras_preview(frame);           /* colour lottery: the next photo's palette */
+    pixel_preview(frame);            /* PIXEL modes */
     if (mode >= modes) return 0xFF;
-    if (borders_on && film_border[mode]) border_preview(frame, border_style[mode]);
+    if (borders_on && border_of(mode) == 1) border_preview(frame, border_style[mode]);
+    if (borders_on && border_of(mode) >= 2) frames_preview(frame, border_of(mode) - 2);
     if (menu_open) {
         char text[24];
         menu_text(text, mode);
@@ -573,7 +607,7 @@ static int film_overlay(unsigned short *frame)
     x = VIS_X0 + (VIS_X1 - VIS_X0 - (len * 7 - 1)) / 2;
     for (d = 0; d < 9; d++)
         if (d != 4) draw_text(frame, label, x, y, d % 3 - 1, d / 3 - 1, TEXT_DARK);
-    draw_text(frame, label, x, y, 0, 0, TEXT_LIGHT);
+    draw_text(frame, label, x, y, 0, 0, text_colour());
     return 0xFF;
 }
 
@@ -603,8 +637,11 @@ static int film_capture(unsigned char *buf, int w, int h)
     char label[28], note[12];
     u32 t0 = extras_ticks();
     note[0] = 0;
-    extras_capture(buf, w, h, note);         /* random exposure, grain (mods/extras.c) */
-    if (mode < modes && borders_on && film_border[mode]) {
+    extras_capture(buf, w, h, note);         /* colour lottery, grain (mods/extras.c) */
+    pixel_capture(buf, w, h);                /* PIXEL modes (mods/pixel.c) */
+    if (mode < modes && borders_on && border_of(mode) >= 2)
+        frames_capture(buf, w, h, border_of(mode) - 2);   /* stock frame (mods/frames.c) */
+    if (mode < modes && borders_on && border_of(mode) == 1) {
         if (note[0]) fw_sprintf(label, "%s %s", (u32)labels[mode], (u32)note);
         else fw_sprintf(label, "%s", (u32)labels[mode]);
         border_draw(buf, w, h, label, border_style[mode], photo_number());
@@ -644,7 +681,7 @@ void film_apply(void)
         if (n >= 7) tone[mode][1] = v[6];
         if (n >= 8) film_wb[mode] = clamp(v[7], 0, WB_MODES - 1);
         if (n >= 9) film_sharp[mode] = clamp(v[8], -30, 150);
-        if (n >= 10) film_border[mode] = v[9] != 0;
+        if (n >= 10) film_border[mode] = clamp(v[9], 0, BORDER_CHOICES - 1);
         log_printf("  %2d %s:", mode, names[mode]);
         log_printf(" U %d V %d gain %d/%d", looks[mode][0], looks[mode][1], looks[mode][2], looks[mode][3]);
         log_printf(" exposure %d/3 contrast %d fade %d", film_ev[mode], tone[mode][0], tone[mode][1]);
@@ -657,6 +694,10 @@ void film_apply(void)
     ok &= patch32(FW_WB_READ_CALL, FW_WORD_WB_READ_CALL, arm_bl(FW_WB_READ_CALL, (u32)film_wb_setting)); /* bl wb getter */
     ok &= patch32(FW_EDGE_INIT_CALL, FW_WORD_EDGE_INIT_CALL, arm_bl(FW_EDGE_INIT_CALL, (u32)film_edge_init));  /* bl edge send */
     borders_on = cfg_int("film_borders", 1);
+    border_all = cfg_word("border", border_words[0], sizeof border_words[0], BORDER_CHOICES + 1, film_border[0]);
+    if (border_all >= BORDER_CHOICES) border_all = -1;   /* per-film, or out of range */
+    if (border_all < 0) log_printf("film: border chosen per film\r\n");
+    else log_printf("film: border %s for all films\r\n", (u32)border_words[border_all]);
     ok &= patch32(FW_CAPTURE_OVERLAY_CALL, FW_WORD_CAPTURE_OVERLAY_CALL, arm_bl(FW_CAPTURE_OVERLAY_CALL, (u32)film_capture)); /* bl 0xed08 */
     {
         int f = cfg_int("flash", -1);   /* "auto" is not on/off/a number, so it reads as -1 */

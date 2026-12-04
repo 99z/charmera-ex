@@ -42,9 +42,14 @@ def main():
                     help="set a RAM byte before the calls (e.g. the filter mode at 0x10fc85)")
     ap.add_argument("--png", help="save the FRAME preview buffer as a PNG after the calls")
     ap.add_argument("--count", action="store_true", help="print payload instructions per call")
+    ap.add_argument("--dump-r0", type=int, default=0, metavar="N",
+                    help="after each --call, print N bytes at the returned r0")
     ap.add_argument("--gp420", metavar="WxH:OUT.png[:IN.jpg]",
                     help="r0 = GP420 passes a test photo buffer (a grey ramp, or IN.jpg resized; needs "
                          "Pillow), saved half size to OUT.png")
+    ap.add_argument("--run-fw", action="append", default=[], metavar="LO-HI",
+                    help="let firmware code in this address range run instead of stopping (e.g. the "
+                         "image decoder 0xb00-0x1200)")
     ap.add_argument("--frame-image", metavar="IN.jpg",
                     help="fill the FRAME preview with IN.jpg resized to 160x80 (needs Pillow)")
     ap.add_argument("--card", action="append", default=[], metavar="NAME:SIZE",
@@ -189,6 +194,49 @@ def main():
         print(f"    receive -> 0x{msg:x}")
         return 0
 
+    # Heap and resource pack (stock frames, mods/frames.c): a bump allocator, and the pack read
+    # straight from the flash image (entries: 20-byte name without the dot, sector index).
+    HEAP = 0x1000000
+    mu.mem_map(HEAP, 0x400000)
+    heap = [HEAP]
+
+    def fw_malloc():
+        p, n = heap[0], (arg(0) + 7) & ~7
+        if p + n > HEAP + 0x400000:
+            return 0
+        heap[0] += n
+        return p
+    pack, at = [], 0x120018
+    while True:
+        nm = image[at:at + 20].split(b"\0")[0]
+        if not nm or not all(32 < c < 127 for c in nm):
+            break
+        pack.append((nm.decode(), 0x120000 + struct.unpack_from("<I", image, at + 20)[0] * 0x200))
+        at += 24
+
+    def res_open():
+        nm = cstr(arg(0)).replace(".", "")
+        return next((i for i, e in enumerate(pack) if e[0] == nm), 0xFFFF)
+
+    def res_size():
+        i = arg(0)
+        return (pack[i + 1][1] if i + 1 < len(pack) else pack[i][1] + 0x10000) - pack[i][1]
+
+    def res_read():
+        mu.mem_write(arg(1), image[pack[arg(0)][1]:pack[arg(0)][1] + arg(2)])
+        return 0
+
+    def img_decode():
+        import zlib
+        src = arg(0)
+        out = zlib.decompressobj(-15).decompress(bytes(mu.mem_read(src, 0x40000)))
+        mu.mem_write(arg(1), out)
+        return len(out)
+
+    def word_fill():  # 0x4ac: fill r2 bytes at r0 with the word r1
+        mu.mem_write(arg(0), struct.pack("<I", arg(1)) * (arg(2) // 4))
+        return arg(0)
+
     stubs = {A["FINDFIRST"]: findfirst, A["FSTAT"]: fstat, A["RECEIVE"]: receive,
              A["GAMMA_LOAD"]: gamma_load, A["SPRINTF"]: sprintf, A["OPEN"]: fw_open,
              A["WRITE"]: fw_write, A["READ"]: fw_read, A["CLOSE"]: lambda: 0, A["DELAY"]: lambda: 0,
@@ -197,12 +245,17 @@ def main():
              A["SET_WB"]: record("white balance"),
              A["EDGE_SEND"]: record("edge strengths (cmds 0x0b/0x0c)"),
              A["EDGE_HW"]: record("edge gain hw"),
-             A["EDGE_UPDATE"]: edge_update, A["TICKS"]: ticks}
+             A["EDGE_UPDATE"]: edge_update, A["TICKS"]: ticks,
+             A["MALLOC"]: fw_malloc, A["FREE"]: lambda: 0, A["RES_OPEN"]: res_open,
+             A["RES_SIZE"]: res_size, A["RES_READ"]: res_read, A["IMG_DECODE"]: img_decode,
+             A["WORD_FILL"]: word_fill}
     stray = []
     allowed = set()
 
+    run_fw = [tuple(int(x, 0) for x in r.split("-")) for r in args.run_fw]
+
     def on_code(uc, addr, size, _):
-        if addr in allowed:
+        if addr in allowed or any(lo <= addr < hi for lo, hi in run_fw):
             return
         if addr in stubs:
             uc.reg_write(UC_ARM_REG_R0, stubs[addr]() & 0xFFFFFFFF)
@@ -311,6 +364,12 @@ def main():
         if mu.reg_read(UC_ARM_REG_PC) != STOP:
             sys.exit(f"  did not return (pc=0x{mu.reg_read(UC_ARM_REG_PC):x})")
         print(f"  returned r0=0x{mu.reg_read(UC_ARM_REG_R0):x}" + (f"  ({executed[0]:,} instructions)" if args.count else ""))
+        if args.dump_r0:
+            r0v = mu.reg_read(UC_ARM_REG_R0)
+            try:
+                print(f"  [r0] = {bytes(mu.mem_read(r0v, args.dump_r0))!r}")
+            except UcError:
+                print("  [r0] not mapped")
         if name == "photo_receive":
             print(f"  photo mode gets msg 0x{struct.unpack('<I', mu.mem_read(FRAME + 0x8000, 4))[0]:x}")
 

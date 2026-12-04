@@ -11,6 +11,23 @@ int language_key(u32 msg);
 int language_active(void);
 int restore_apply(void);
 
+/* PIXEL modes (mods/pixel.c): two-tone, dither and four-shade looks. */
+void pixel_apply(void);
+int pixel_capture(unsigned char *buf, int w, int h);
+void pixel_preview(unsigned short *frame);
+int pixel_mode(void);
+const char *pixel_name(void);
+void pixel_set_mode(int m);
+
+/* UI colour themes (mods/theme.c). */
+#define THEMES 13
+void theme_apply(void);
+void theme_set(int t);
+int theme_get(void);
+const char *theme_name(void);
+const char *theme_word(void);
+unsigned short theme_text_colour(void);
+
 /* Extras (mods/extras.c): hidden firmware features and per-photo effects. */
 void extras_apply(void);
 void extras_capture(unsigned char *buf, int w, int h, char *note);
@@ -38,5 +55,11 @@ enum { BORDER_NEGATIVE, BORDER_SLIDE, BORDER_MONO, BORDER_STYLES };
 void border_draw(unsigned char *buf, int w, int h, const char *label, int style, int number);
 void border_preview(unsigned short *frame, int style);
 const unsigned char *film_glyph(char c);   /* 5x7 font row bytes (mods/film.c) */
+
+/* Stock photo frames (mods/frames.c). */
+#define FRAMES 4
+int frames_capture(unsigned char *buf, int w, int h, int f);
+void frames_preview(unsigned short *frame, int f);
+const char *frames_name(int f);
 
 #endif

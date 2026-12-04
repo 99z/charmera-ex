@@ -109,6 +109,16 @@ int cfg_int(const char *name, int def)
     return parse_num(&line, &v) ? v : def;
 }
 
+int cfg_word(const char *name, const char *words, int stride, int n, int def)
+{
+    const char *line = cfg_find(name);
+    int i, v;
+    if (!line) return def;
+    for (i = 0; i < n; i++)
+        if (word_is(line, words + i * stride)) return i;
+    return parse_num(&line, &v) ? v : def;
+}
+
 int cfg_ints(const char *name, int *out, int n)
 {
     const char *line = cfg_find(name);
