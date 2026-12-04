@@ -11,6 +11,7 @@ checks at start-up that it runs on the build it was made for and otherwise does 
 """
 import argparse
 import glob
+import struct
 import os
 import shutil
 import subprocess
@@ -31,6 +32,18 @@ MAX_SIZE = 0x10000  # the loader reads at most 64 KB
 def tool(name):
     """arm-none-eabi tool from PATH, or from the Adafruit Arduino board package."""
     return shutil.which("arm-none-eabi-" + name) or os.path.join(TOOLS, "arm-none-eabi-" + name)
+
+
+def seal(path):
+    """Writes the image size and checksum that crt0 checks before running (words 1 and 2)."""
+    data = bytearray(open(path, "rb").read())
+    if len(data) % 4 or data[4:12] != bytes(8) or struct.unpack_from("<I", data, 0)[0] >> 24 != 0xEA:
+        sys.exit("payload does not start with crt0's check header")
+    total = 0
+    for (w,) in struct.iter_unpack("<I", data):
+        total = (((total << 1) | (total >> 31)) + w) & 0xFFFFFFFF
+    struct.pack_into("<II", data, 4, len(data), total)
+    open(path, "wb").write(data)
 
 
 def main():
@@ -58,10 +71,18 @@ def main():
         open(os.path.splitext(args.output)[0] + ".map", "w").write(nm)  # symbols for emulate.py
         if args.listing:
             print(subprocess.run([tool("objdump"), "-d", "-h", elf], capture_output=True, text=True).stdout)
+    seal(args.output)
     size = os.path.getsize(args.output)
+    if bss_end <= MAX_SIZE:
+        # Always 64 KB on the card: the loader reads up to 64 KB anyway (crt0's check covers only
+        # the image, and .bss is zeroed after it). A file whose size never changes can be
+        # updated in place, so its directory entry is never rewritten; updates made through
+        # the camera's USB disk mode were seen to lose the new size (see docs).
+        with open(args.output, "ab") as f:
+            f.write(bytes(MAX_SIZE - size))
     if bss_end > MAX_SIZE:
         sys.exit(f"Payload needs {bss_end} bytes with .bss; the loader's buffer is {MAX_SIZE}.")
-    print(f"{args.output}  {size} bytes (+{bss_end - size} bytes .bss), firmware build {args.fw}")
+    print(f"{args.output}  {size} bytes (+{bss_end - size} bytes .bss, padded to {MAX_SIZE}), firmware build {args.fw}")
 
 
 if __name__ == "__main__":
