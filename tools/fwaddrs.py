@@ -8,7 +8,7 @@ Builds (all carry the version stamp 202505201029, so the stamp cannot tell them 
         tested on.
   v012  JH5408 v012 (compiled 2026-01-12), OmniVision OV9732 sensor. Ported by mapping every
         v008 address with masked-instruction matching and checking each patched function for
-        equivalence (see docs/PORTING_V012.md). NOT YET TESTED ON A CAMERA.
+        equivalence (see docs/PORTING_V012.md). Installed and working on one camera (2026-12-03).
 """
 import hashlib
 import struct
