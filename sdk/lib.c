@@ -37,8 +37,8 @@ int patch32(u32 addr, u32 expect, u32 value)
     return 1;
 }
 
-static char cfg_buf[4096];
-static int cfg_len;
+static char cfg_buf[8192];
+static int cfg_len, cfg_cut;   /* cfg_cut: the file did not fit, so never write it back */
 
 void cfg_load(void)
 {
@@ -52,8 +52,11 @@ void cfg_load(void)
     if (cfg_len < 0) cfg_len = 0;
     cfg_buf[cfg_len] = 0;
     log_printf("read HACK.INI (%d bytes)\r\n", cfg_len);
-    if (cfg_len == (int)sizeof(cfg_buf) - 1)
-        log_printf("WARNING: HACK.INI is too long; settings after %d bytes are ignored\r\n", cfg_len);
+    if (cfg_len == (int)sizeof(cfg_buf) - 1) {
+        cfg_cut = 1;
+        log_printf("WARNING: HACK.INI is too long; settings after %d bytes are ignored, and "
+                   "changes made on the camera are not saved\r\n", cfg_len);
+    }
 }
 
 static int is_space(char c) { return c == ' ' || c == '\t'; }
@@ -169,7 +172,9 @@ static char *cfg_line(const char *name, int commented, char **end)
 int cfg_set(const char *name, const char *value)
 {
     char text[96], *end, *line;
-    int len = fw_sprintf(text, "%s = %s", name, value), fd;
+    int len, fd;
+    if (cfg_cut) return 0;              /* writing back would drop the part that was not read */
+    len = fw_sprintf(text, "%s = %s", name, value);
 
     line = cfg_line(name, 0, &end);
     if (!line) line = cfg_line(name, 1, &end);
