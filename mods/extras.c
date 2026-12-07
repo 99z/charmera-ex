@@ -1,15 +1,15 @@
 /* Extras (test bundle): hidden firmware features and per-photo effects.
  *
- * Settings in HACK.INI (all default to off / camera behaviour):
+ * Settings in HACK.INI (all default to off / camera behavior):
  *   stamp = on|off        photo date stamp: the firmware's own code (capture finish draws it when
  *                         settings byte +0x52 is set; +0x53 is the date format 0..2). The clock is
  *                         not set here, so it shows whatever the camera's clock says.
  *   stamp_format = 0..2   date order for the stamp
  *   burst = on|off        the firmware's burst shot (settings byte +0x14): after each capture photo
  *                         mode re-fires the shutter, up to 5 photos per press, card required
- *   lottery = 0..3        colour lottery: every photo gets a new random colour interpretation
- *                         (a gradient map from brightness to a random 3-5 colour palette, a random
- *                         tone curve, and some of the original colour, rotated). 1 subtle, 2 medium,
+ *   lottery = 0..3        color lottery: every photo gets a new random color interpretation
+ *                         (a gradient map from brightness to a random 3-5 color palette, a random
+ *                         tone curve, and some of the original color, rotated). 1 subtle, 2 medium,
  *                         3 wild. The next palette is drawn right after each photo and shown on the
  *                         live view; the border shows its code (e.g. L2-7F3A)
  *   grain = 0..64         film grain strength on saved photos
@@ -52,7 +52,7 @@ static const signed char SIN[256] = {
 };
 #define COS(a) SIN[((a) + 64) & 255]
 
-/* One colour interpretation: tables for luma and for the chroma of a 2x2 block, indexed by
+/* One color interpretation: tables for luma and for the chroma of a 2x2 block, indexed by
    brightness, plus how much of the original chroma is kept (cc, ss: scale and rotation, 1/128). */
 struct palette {
     u8 ly[256];
@@ -106,7 +106,7 @@ void extras_apply(void)
     for (i = 0; i < 768; i++) clamp_tab[i] = (u8)clampi(i - 256, 0, 255);
     seed = fw_ticks() ^ 0x5DEECE66u;
     palette_next();
-    if (lottery) log_printf("extras: colour lottery level %d\r\n", lottery);
+    if (lottery) log_printf("extras: color lottery level %d\r\n", lottery);
     if (grain) log_printf("extras: grain %d\r\n", grain);
     if (timing) log_printf("extras: timing log to HACKTIME.TXT\r\n");
 }
@@ -119,10 +119,10 @@ static int prand(int lo, int hi)
     return lo + (int)((pseed >> 16) % (u32)(hi - lo + 1));
 }
 
-/* Draws a new colour interpretation into p. level 1 subtle, 2 medium, 3 wild. */
+/* Draws a new color interpretation into p. level 1 subtle, 2 medium, 3 wild. */
 static void palette_make(struct palette *p, int level, u32 id)
 {
-    /* per level: stops, saturation range, wobble chance (of 8) and amplitude, kept colour (1/128),
+    /* per level: stops, saturation range, wobble chance (of 8) and amplitude, kept color (1/128),
        tone curve strength, lift */
     static const short cfg[3][11] = {
         /* nmin nmax smin smax wob8 amin amax kmin kmax tone lift */
@@ -145,7 +145,7 @@ static void palette_make(struct palette *p, int level, u32 id)
             if (pos[k] < pos[i]) { int t = pos[i]; pos[i] = pos[k]; pos[k] = t; }
     for (i = 0; i < n; i++) {
         int hue = prand(0, 255), sat = prand(c[2], c[3]);
-        int env = SIN[clampi(pos[i], 40, 215) / 2];     /* less colour in deep shadows and highlights */
+        int env = SIN[clampi(pos[i], 40, 215) / 2];     /* less color in deep shadows and highlights */
         sat = sat * env / 127;
         su[i] = sat * COS(hue) / 127;
         sv[i] = sat * SIN[hue] / 127;
@@ -198,7 +198,7 @@ static void palette_next(void)
 }
 
 /* Live view (called from film_overlay with the 160x80 RGB565 preview): brightness through the
-   next photo's palette. Kept original colour is left out here; the photo has it. */
+   next photo's palette. Kept original color is left out here; the photo has it. */
 void extras_preview(unsigned short *frame)
 {
     const unsigned short *rgb;

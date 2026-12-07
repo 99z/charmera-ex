@@ -153,7 +153,7 @@ def main():
         return
     print(f"{len(changed)} sector(s) differ: " + ", ".join(f"0x{a:06X}" for a in changed))
     if not args.yes and input("Erase and rewrite these sectors? Type yes: ").strip() != "yes":
-        sys.exit("Cancelled; nothing written.")
+        sys.exit("Canceled; nothing written.")
 
     for a in changed:
         want = target[a:a + SECTOR]

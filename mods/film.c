@@ -1,8 +1,8 @@
-/* Film looks: all 12 filter modes become Kodak film stock colour looks.
+/* Film looks: all 12 filter modes become Kodak film stock color looks.
  *
- * Stock behaviour: modes 0-3 are colour settings (normal, sepia, blue, B&W) applied by the
+ * Stock behavior: modes 0-3 are color settings (normal, sepia, blue, B&W) applied by the
  * setter at 0x2d374; modes 4-7 add frame overlays and modes 8-11 a two-tone effect, both
- * with normal colour. This mod
+ * with normal color. This mod
  *   - replaces the setter with film_set() below, which stays loaded in RAM,
  *   - passes every mode number to it (the mode handler clamped modes above 3 to 0),
  *   - switches off the frame overlays and the two-tone effect.
@@ -20,7 +20,7 @@
  * every 8th of 1024 inputs (low byte) and seven 2-bit increments for the inputs between
  * (bits 8-21). The firmware loads the sensor's table (0xf7200, or 0xf7400) through
  * 0x98758, called at 0x66b8c. That call now goes to film_gamma_load(), which loads the
- * stock table passed through the film's tone curve: an S-curve around mid grey (contrast
+ * stock table passed through the film's tone curve: an S-curve around mid gray (contrast
  * -100..100) and a black lift (fade). film_set() reloads it on each mode change.
  *
  * White balance (optional 8th number of filmN, and the menu): the stored WB setting is
@@ -60,7 +60,7 @@
  * afterwards, so text stays in between.
  * The stock filter icon (drawn at 0x1dcc4) is switched off. Saved photos are not affected.
  *
- * Each look sets the image processor's colour controls, sent through two commands
+ * Each look sets the image processor's color controls, sent through two commands
  * (0x30000013 at 0x645e4 and 0x30000014 at 0x64644, as the stock setter does):
  *   U offset, V offset  (U+ = bluer, U- = yellower; V+ = redder, V- = greener)
  *   U gain, V gain      (32 = normal saturation, 0 = black and white)
@@ -84,11 +84,11 @@ static int modes = 12;    /* modes in use: 16 when extra_modes is on */
    border 0 off, 1 film border, 2-5 stock frames STRIP/DESKTOP/STICKERS/1987 as a 10th number). */
 static int looks[MODES][4] = {
     {  -8,  5, 38, 38 },  /*  0 Gold 200: warm, golden, punchy */
-    {  -3,  2, 28, 28 },  /*  1 Portra 160: neutral-warm, gentle colour */
+    {  -3,  2, 28, 28 },  /*  1 Portra 160: neutral-warm, gentle color */
     {  -5,  4, 30, 31 },  /*  2 Portra 400: warm skin tones, soft saturation */
     {  -7,  6, 33, 34 },  /*  3 Portra 800: warmer and a little richer */
     {   2,  3, 46, 48 },  /*  4 Ektar 100: vivid, deep blues and reds */
-    {  -6,  4, 40, 40 },  /*  5 UltraMax 400: bright, warm consumer colour */
+    {  -6,  4, 40, 40 },  /*  5 UltraMax 400: bright, warm consumer color */
     { -10,  6, 30, 30 },  /*  6 ColorPlus 200: warm, slightly faded */
     {   6, -2, 42, 40 },  /*  7 Ektachrome E100: clean, cool, saturated slide */
     {  -4,  7, 40, 46 },  /*  8 Kodachrome 64: rich reds, warm */
@@ -191,7 +191,7 @@ static int tone_map(int x, int mode)
 {
     int k = clamp(contrast + tone[mode][0], -100, 100);
     int fade = clamp(tone[mode][1], 0, 64);
-    int s = x * x * (765 - 2 * x) / 65025;      /* smoothstep: S-curve through mid grey */
+    int s = x * x * (765 - 2 * x) / 65025;      /* smoothstep: S-curve through mid gray */
     int y = x + k * (s - x) / 100;
     return clamp(fade + y * (255 - fade) / 255, 0, 255);
 }
@@ -384,7 +384,7 @@ static int glyph(char c)
 
 /* Draws text with glyphs 6 px wide (bold) and 14 px tall, 7 px apart, offset by (ox, oy). */
 static void draw_text(unsigned short *frame, const char *s, int x, int y, int ox, int oy,
-                      unsigned short colour)
+                      unsigned short color)
 {
     for (; *s; s++, x += 7) {
         const unsigned char *g = font[glyph(*s)];
@@ -395,16 +395,16 @@ static void draw_text(unsigned short *frame, const char *s, int x, int y, int ox
                     for (d = 0; d < 4; d++) {
                         int px = x + c + (d & 1) + ox, py = y + r * 2 + (d >> 1) + oy;
                         if (px >= VIS_X0 && px < VIS_X1 && py >= 0 && py < FRAME_H)
-                            frame[py * FRAME_W + px] = colour;
+                            frame[py * FRAME_W + px] = color;
                     }
     }
 }
 
-/* Draws one line of outlined text, centred in the visible part of the preview. */
-/* Menu and film-name text: orange, or the UI theme's colour. */
-static unsigned short text_colour(void)
+/* Draws one line of outlined text, centered in the visible part of the preview. */
+/* Menu and film-name text: orange, or the UI theme's color. */
+static unsigned short text_color(void)
 {
-    unsigned short c = theme_text_colour();
+    unsigned short c = theme_text_color();
     return c ? c : TEXT_LIGHT;
 }
 
@@ -415,7 +415,7 @@ static void draw_line(unsigned short *frame, const char *text, int y)
     x = VIS_X0 + (VIS_X1 - VIS_X0 - (len * 7 - 1)) / 2;
     for (d = 0; d < 9; d++)
         if (d != 4) draw_text(frame, text, x, y, d % 3 - 1, d / 3 - 1, TEXT_DARK);
-    draw_text(frame, text, x, y, 0, 0, text_colour());
+    draw_text(frame, text, x, y, 0, 0, text_color());
 }
 
 /* ---- In-camera menu: play opens it in photo mode (see menu_key) ---- */
@@ -465,7 +465,7 @@ static void menu_text(char *buf, int mode)
         break;
     case ROW_FLASH:      fw_sprintf(buf, "%s %s", row_names[menu_row], flash_names[flash_mode]); break;
     case ROW_BURST:      fw_sprintf(buf, "%s %s", row_names[menu_row], extras_burst() ? "ON" : "OFF"); break;
-    case ROW_LOTTERY:    /* colour lottery level: off, 1 subtle .. 3 wild */
+    case ROW_LOTTERY:    /* color lottery level: off, 1 subtle .. 3 wild */
         if (!extras_lottery()) fw_sprintf(buf, "%s OFF", row_names[menu_row]);
         else fw_sprintf(buf, "%s %d", row_names[menu_row], extras_lottery());
         break;
@@ -583,7 +583,7 @@ static int film_overlay(unsigned short *frame)
     int mode = MODE_BYTE, len = 0, x, y = FRAME_H - 17, d;
     const char *label;
 
-    extras_preview(frame);           /* colour lottery: the next photo's palette */
+    extras_preview(frame);           /* color lottery: the next photo's palette */
     pixel_preview(frame);            /* PIXEL modes */
     if (mode >= modes) return 0xFF;
     if (borders_on && border_of(mode) == 1) border_preview(frame, border_style[mode]);
@@ -607,7 +607,7 @@ static int film_overlay(unsigned short *frame)
     x = VIS_X0 + (VIS_X1 - VIS_X0 - (len * 7 - 1)) / 2;
     for (d = 0; d < 9; d++)
         if (d != 4) draw_text(frame, label, x, y, d % 3 - 1, d / 3 - 1, TEXT_DARK);
-    draw_text(frame, label, x, y, 0, 0, text_colour());
+    draw_text(frame, label, x, y, 0, 0, text_color());
     return 0xFF;
 }
 
@@ -637,7 +637,7 @@ static int film_capture(unsigned char *buf, int w, int h)
     char label[28], note[12];
     u32 t0 = extras_ticks();
     note[0] = 0;
-    extras_capture(buf, w, h, note);         /* colour lottery, grain (mods/extras.c) */
+    extras_capture(buf, w, h, note);         /* color lottery, grain (mods/extras.c) */
     pixel_capture(buf, w, h);                /* PIXEL modes (mods/pixel.c) */
     if (mode < modes && borders_on && border_of(mode) >= 2)
         frames_capture(buf, w, h, border_of(mode) - 2);   /* stock frame (mods/frames.c) */

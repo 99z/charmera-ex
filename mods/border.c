@@ -10,27 +10,27 @@
 
 typedef unsigned char u8;
 
-struct colour { u8 y, u, v; };
+struct color { u8 y, u, v; };
 
 /* Film base and edge text for each border style (see enum in mods.h). */
-static const struct colour base_colour[BORDER_STYLES] = {
-    {  89,  95, 164 },  /* colour negative: orange-brown mask */
+static const struct color base_color[BORDER_STYLES] = {
+    {  89,  95, 164 },  /* color negative: orange-brown mask */
     {  18, 128, 128 },  /* slide: black */
-    { 130, 128, 128 },  /* black and white: grey negative base */
+    { 130, 128, 128 },  /* black and white: gray negative base */
 };
-static const struct colour text_colour[BORDER_STYLES] = {
+static const struct color text_color[BORDER_STYLES] = {
     { 191,  54, 166 },  /* amber */
     { 191,  54, 166 },
     {  24, 128, 128 },  /* black, as edge print looks on a negative */
 };
-static const struct colour hole_colour[BORDER_STYLES] = {
+static const struct color hole_color[BORDER_STYLES] = {
     {   8, 128, 128 },
     { 190, 128, 128 },  /* light through the holes: dark ones vanish on black film */
     {   8, 128, 128 },
 };
 
 /* Fills a rectangle; chroma is shared per 2x2 pixels, so use even coordinates. */
-static void fill(u8 *buf, int w, int h, int x0, int y0, int x1, int y1, const struct colour *c)
+static void fill(u8 *buf, int w, int h, int x0, int y0, int x1, int y1, const struct color *c)
 {
     int x, y;
     if (x0 < 0) x0 = 0;
@@ -51,7 +51,7 @@ static void fill(u8 *buf, int w, int h, int x0, int y0, int x1, int y1, const st
     }
 }
 
-static void text(u8 *buf, int w, int h, const char *s, int x, int y, int scale, const struct colour *c)
+static void text(u8 *buf, int w, int h, const char *s, int x, int y, int scale, const struct color *c)
 {
     for (; *s; s++, x += 6 * scale) {
         const unsigned char *g = film_glyph(*s);
@@ -66,7 +66,7 @@ static void text(u8 *buf, int w, int h, const char *s, int x, int y, int scale, 
 
 void border_draw(u8 *buf, int w, int h, const char *label, int style, int number)
 {
-    const struct colour *base = &base_colour[style], *ink = &text_colour[style], *hole = &hole_colour[style];
+    const struct color *base = &base_color[style], *ink = &text_color[style], *hole = &hole_color[style];
     int strip = (h * 8 / 100) & ~1;              /* 86 lines at 1440x1080 */
     int hole_h = (strip * 45 / 100) & ~1, hole_w = (hole_h * 3 / 4) & ~1;
     int pitch = (w / 18) & ~1, margin = (strip / 14) & ~1;
@@ -102,7 +102,7 @@ void border_draw(u8 *buf, int w, int h, const char *label, int style, int number
 
 #define RGB565(r, g, b) (((r) & 0xF8) << 8 | ((g) & 0xFC) << 3 | (b) >> 3)
 
-/* Same colours as the photo's base and holes, as they come out of the JPEG. */
+/* Same colors as the photo's base and holes, as they come out of the JPEG. */
 static const unsigned short preview_base[BORDER_STYLES] = {
     RGB565(139, 75, 31), RGB565(18, 18, 18), RGB565(130, 130, 130),
 };

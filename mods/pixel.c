@@ -24,7 +24,7 @@ static int mode;
 
 static const char names[PIXEL_MODES][10] = { "OFF", "BW", "RED", "BLUE", "AMBER", "DITHER", "GB GREEN" };
 
-/* Palette per mode: up to 4 RGB colours, dark to light, and how many are used. */
+/* Palette per mode: up to 4 RGB colors, dark to light, and how many are used. */
 static const u8 pal_rgb[PIXEL_MODES][4][3] = {
     { { 0 } },
     { { 0, 0, 0 }, { 255, 255, 255 } },

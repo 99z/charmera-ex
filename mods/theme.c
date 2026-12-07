@@ -1,33 +1,33 @@
-/* UI colour themes: solid colours and patterns for the camera's yellow UI.
+/* UI color themes: solid colors and patterns for the camera's yellow UI.
  *
- * The camera's UI is yellow (0xF609 = 247,195,74) with orange selection bars (0xFBE4). The colour
+ * The camera's UI is yellow (0xF609 = 247,195,74) with orange selection bars (0xFBE4). The color
  * comes from two places:
  *   - images in the resource pack ("GPZP": raw deflate of RGB565), unpacked by the decoder at
  *     FW_IMG_DECODE every time a screen is drawn (they are read from flash, not from RAM). Four UI
- *     call sites are redirected to theme_decode(), which recolours the unpacked pixels;
+ *     call sites are redirected to theme_decode(), which recolors the unpacked pixels;
  *   - the background of the settings-style screens and the date screen: 160x80 filled with the
  *     word 0xF609F609 (literals at FW_UI_FILL_1/2) by the word-fill routine 0x4ac, from seven
  *     call sites. They are redirected to theme_fill(), which paints the theme (patterns
- *     included). The two literals are also set to the theme's main colour, so a fill from a path
- *     not hooked still gets the theme's colour.
+ *     included). The two literals are also set to the theme's main color, so a fill from a path
+ *     not hooked still gets the theme's color.
  *
- * Recolouring: a pixel is themed if it is saturated yellow/orange (hue 20..65 degrees); greys,
- * black, white and other colours (icons, photos, text) are left alone. Orange pixels (hue below
- * 33: selection bars) take the theme's accent colour, the rest its "paint", which may depend on
+ * Recoloring: a pixel is themed if it is saturated yellow/orange (hue 20..65 degrees); grays,
+ * black, white and other colors (icons, photos, text) are left alone. Orange pixels (hue below
+ * 33: selection bars) take the theme's accent color, the rest its "paint", which may depend on
  * the pixel's position (patterns). Each pixel keeps its hue, saturation and brightness relative
  * to the stock yellow (or orange), so edges and shading survive.
  *
  * Positions are known for images whose size identifies their width (full-screen 160x80 ones,
- * the 320x240 browse background, ...); elsewhere patterns use their main colour.
+ * the 320x240 browse background, ...); elsewhere patterns use their main color.
  *
  * HACK.INI:  theme = stock | azure | mint | sakura | grape | cherry | silver | gb-green |
  *                    rainbow | sunset | candy | polka | gingham     (or its number)
- *            ui_hue = 0..359  without theme: one solid colour at that hue (older setting)
+ *            ui_hue = 0..359  without theme: one solid color at that hue (older setting)
  * THEME on the Settings page (in place of FORMAT, see below) switches to the next theme on each
  * press; settings_theme = off keeps FORMAT there instead.
  *
  * Screens drawn before the card is read (boot logo) or with no card (the webcam screen) are not
- * recoloured: the payload is not loaded yet / at all.
+ * recolored: the payload is not loaded yet / at all.
  */
 #include "fw.h"
 #include "mods.h"
@@ -42,7 +42,7 @@ typedef unsigned char u8;
 #define BAND_LO   (20 * TURN / 360)
 #define BAND_HI   (65 * TURN / 360)
 #define SPLIT     (33 * TURN / 360)       /* below: orange accent */
-/* HSV of the stock colours (h in hue units, s and v 0..255) */
+/* HSV of the stock colors (h in hue units, s and v 0..255) */
 #define YEL_H 179
 #define YEL_S 178
 #define YEL_V 247
@@ -57,7 +57,7 @@ enum { K_STOCK, K_SOLID, K_RAINBOW, K_GRADIENT, K_STRIPES, K_DOTS, K_GINGHAM };
 struct theme {
     char name[9];
     u8 kind;
-    u8 c1[3], c2[3], acc[3];    /* main colour, second colour (patterns), selection accent */
+    u8 c1[3], c2[3], acc[3];    /* main color, second color (patterns), selection accent */
 };
 
 static const struct theme themes[THEMES] = {
@@ -118,13 +118,13 @@ static unsigned short from_hsv(int h, int s, int v)
 }
 
 /* Patterns are a palette of up to PAL paints (HSV), made when the theme is chosen, and an index
-   per position; recoloured pixels are cached per palette entry, so a screen costs a few dozen
-   colour conversions, not one per pixel. */
+   per position; recolored pixels are cached per palette entry, so a screen costs a few dozen
+   color conversions, not one per pixel. */
 #define PAL 48
 static u8 pal_n;
 static short pal_h[PAL];
 static u8 pal_s[PAL], pal_v[PAL];
-static unsigned short fill_out[PAL];   /* 0xF609 recoloured per entry, 0 = not yet */
+static unsigned short fill_out[PAL];   /* 0xF609 recolored per entry, 0 = not yet */
 static u8 fill_ok[PAL];
 
 static void pal_add(int R, int G, int B)
@@ -140,7 +140,7 @@ static void palette_make(void)
     const u8 *a = th->c1, *b = th->c2;
     int i;
     pal_n = 0;
-    pal_add(a[0], a[1], a[2]);                  /* entry 0: main colour, used where x is unknown */
+    pal_add(a[0], a[1], a[2]);                  /* entry 0: main color, used where x is unknown */
     switch (th->kind) {
     case K_RAINBOW:                             /* PAL - 1 pastel hues */
         for (i = 1; i < PAL; i++) {
@@ -178,7 +178,7 @@ static int paint_index(int x, int y)
         int dx = ((x + ((y >> 4) & 1) * 8) & 15) - 8, dy = (y & 15) - 8;
         return dx * dx + dy * dy <= 13;
     }
-    case K_GINGHAM: {   /* 6-pixel checks: both bands = main colour, one = mix, none = second */
+    case K_GINGHAM: {   /* 6-pixel checks: both bands = main color, one = mix, none = second */
         int n = ((x * 43 >> 8) & 1) + ((y * 43 >> 8) & 1);
         return n == 2 ? 0 : n ? 2 : 1;
     }
@@ -186,7 +186,7 @@ static int paint_index(int x, int y)
     return 0;
 }
 
-/* Recolours one RGB565 pixel with paint entry k. */
+/* Recolors one RGB565 pixel with paint entry k. */
 static unsigned short memo_p = 0xFFFF, memo_out;
 static int memo_k = -1;
 
@@ -198,7 +198,7 @@ static unsigned short remap(unsigned short p, int k)
     int mx = R > G ? (R > B ? R : B) : (G > B ? G : B);
     int mn = R < G ? (R < B ? R : B) : (G < B ? G : B);
 
-    if (mx - mn < 40 || (mx - mn) * 4 < mx) return p;      /* grey-ish: leave alone */
+    if (mx - mn < 40 || (mx - mn) * 4 < mx) return p;      /* gray-ish: leave alone */
     if (p == memo_p && k == memo_k) return memo_out;
     to_hsv(R, G, B, &h, &s, &v);
     memo_p = p; memo_k = k; memo_out = p;
@@ -229,7 +229,7 @@ static int image_width(int n)
     return 0;
 }
 
-/* Replaces the UI's calls of the image decoder: unpack, then recolour the n bytes of RGB565.
+/* Replaces the UI's calls of the image decoder: unpack, then recolor the n bytes of RGB565.
    The output buffer may not be 2-byte aligned, so pixels are accessed as bytes. */
 
 static int theme_decode(const void *src, unsigned char *dst)
@@ -249,7 +249,7 @@ static int theme_decode(const void *src, unsigned char *dst)
 }
 
 /* Replaces the background fills (word fill of 160x80 RGB565 with the yellow word, or the theme
-   colour the literal now holds). Only those calls are redirected here, so the stock yellow is
+   color the literal now holds). Only those calls are redirected here, so the stock yellow is
    painted whatever the word says. */
 #define STOCK_FILL 0xF609F609u
 static void theme_fill(void *dst, u32 word, int bytes)
@@ -279,7 +279,7 @@ static u32 arm_bl(u32 addr, u32 target)
     return 0xEB000000u | (((target - (addr + 8)) >> 2) & 0x00FFFFFFu);
 }
 
-/* The yellow fill literals: the theme's main colour once the hooks are in (theme_apply). */
+/* The yellow fill literals: the theme's main color once the hooks are in (theme_apply). */
 static int literals_on;
 static void set_literals(void)
 {
@@ -310,8 +310,8 @@ int theme_get(void) { return current; }
 const char *theme_name(void) { return th == &custom ? "CUSTOM" : themes[current].name; }
 const char *theme_word(void) { return theme_words[current]; }
 
-/* Colour for the PLAY menu's text: the theme's main colour, 0 for stock. */
-unsigned short theme_text_colour(void)
+/* Color for the PLAY menu's text: the theme's main color, 0 for stock. */
+unsigned short theme_text_color(void)
 {
     if (!th) return 0;
     return (unsigned short)(((th->c1[0] & 0xF8) << 8) | ((th->c1[1] & 0xFC) << 3) | (th->c1[2] >> 3));
@@ -413,7 +413,7 @@ void theme_apply(void)
         int hue = cfg_int("ui_hue", -1);
         t = 0;
         if (hue >= 0 && hue <= 359) {
-            /* one solid colour: the stock yellow and orange turned to that hue */
+            /* one solid color: the stock yellow and orange turned to that hue */
             int shift = hue * TURN / 360 - YEL_H;
             unsigned short y = from_hsv((YEL_H + shift + TURN) % TURN, YEL_S, YEL_V);
             unsigned short o = from_hsv((ORA_H + shift + TURN) % TURN, ORA_S, ORA_V);

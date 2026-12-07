@@ -107,7 +107,7 @@ Startup requests the next state at `0x6378` from literal `0x6514` (0x10d); setti
 - Setting byte `0x11089c+0xe9`: 0 auto, 1 daylight, 2 cloudy, 3 tungsten, 4 fluorescent
   (getter `0x1fb9c`, read by photo mode at `0x1d08c`); `0x6493c(wb)` maps 1–4 to AWB modes
   7, 10, 5, 6 (auto → 0, 1 or 12) and sends command 0x1f → `0x96090(awb, mode)`
-- AWB modes 5/6/7/8–9/10 fix the colour-temperature index at 12/20/32/40/50; 0–4 and 12 search
+- AWB modes 5/6/7/8–9/10 fix the color-temperature index at 12/20/32/40/50; 0–4 and 12 search
 
 ## Sharpness (edge enhancement)
 - Edge register `0xd0800290`: bytes 0/1/3 thresholds (0x1e, 0x50, 0x78), byte 2 gain; `0x9a050(gain)`
@@ -161,7 +161,7 @@ Startup requests the next state at `0x6378` from literal `0x6514` (0x10d); setti
   Frame overlays gated at `0xed1c` (capture, F_x_xxx.GPZP) and `0x16060` (live preview,
   PV0xx.GPZP via `0x13e6c`); two-tone at `0x6dc1c`/`0x6e0b0` (capture) and `0x160f0` (preview).
 - Live preview (photo state): routine `0x15f94`, frame in r5 at `0x1605c`; 160x80 RGB565,
-  one halfword per pixel, stride 320 (measured on camera from wrong colours; `0x15e2c` converts it to
+  one halfword per pixel, stride 320 (measured on camera from wrong colors; `0x15e2c` converts it to
   YUV in [r7+0x4c] for the stock two-tone `0x15ed0`, `0x16610` converts back); columns 0–23/136–159 blanked
   afterwards. Mode icon drawn by `0x21bac(0x5f+mode)` at `0x1dcc4`.
   Presets for modes 1–3 verified on camera; mods/film.c covers all 12 modes.

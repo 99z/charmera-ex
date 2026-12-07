@@ -11,7 +11,7 @@ So far this has been tested on one camera: firmware JH5408, version `20250520102
 are not supported.
 
 ## What it adds
-- **12 film looks** replacing the filter modes, each with its own colour, contrast, sharpness and
+- **12 film looks** replacing the filter modes, each with its own color, contrast, sharpness and
   film border: Gold 200, Portra 160/400/800, Ektar 100, UltraMax 400, ColorPlus 200,
   Ektachrome E100, Kodachrome 64, Vision3 500T, Tri-X 400, BW400CN
 - **In-camera settings menu** (PLAY in photo mode): exposure, contrast, fade, saturation, warmth,

@@ -25,7 +25,7 @@ static void mute(const char *name, u32 id_offset, u32 init_store)
 
 void sounds_apply(void)
 {
-    /* Settings default to on (stock behaviour) when HACK.INI does not mention them. */
+    /* Settings default to on (stock behavior) when HACK.INI does not mention them. */
     if (!cfg_int("click_sound", 1))    mute("click (buttons, scrolling)", 0x4, FW_SOUND_CLICK_STORE);
     if (!cfg_int("shutter_sound", 1))  mute("shutter", 0xE, FW_SOUND_SHUTTER_STORE);
     if (!cfg_int("poweroff_sound", 1)) mute("power-off", 0x8, FW_SOUND_POWEROFF_STORE);

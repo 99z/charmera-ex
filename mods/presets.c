@@ -1,9 +1,9 @@
-/* Filter presets: retunes the colour filter modes 1-3 (stock: sepia, blue, black & white).
+/* Filter presets: retunes the color filter modes 1-3 (stock: sepia, blue, black & white).
  *
  * Each mode's setter (RAM 0x2d374) loads four immediates and sends them to two image
  * processor commands (0x30000013 then 0x30000014):
  *   r0 = U offset, r1 = V offset   (-128..127; U+ = bluer, V+ = redder)
- *   r2 = U gain,   r3 = V gain     (32 = normal saturation, 0 = grey)
+ *   r2 = U gain,   r3 = V gain     (32 = normal saturation, 0 = gray)
  * This rewrites those immediates in RAM. The second call of mode 3 shares its offsets
  * with mode 0 (both 0), so mode 3 only gets its gains there.
  */

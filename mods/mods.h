@@ -19,14 +19,14 @@ int pixel_mode(void);
 const char *pixel_name(void);
 void pixel_set_mode(int m);
 
-/* UI colour themes (mods/theme.c). */
+/* UI color themes (mods/theme.c). */
 #define THEMES 13
 void theme_apply(void);
 void theme_set(int t);
 int theme_get(void);
 const char *theme_name(void);
 const char *theme_word(void);
-unsigned short theme_text_colour(void);
+unsigned short theme_text_color(void);
 
 /* Extras (mods/extras.c): hidden firmware features and per-photo effects. */
 void extras_apply(void);

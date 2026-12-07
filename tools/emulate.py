@@ -45,7 +45,7 @@ def main():
     ap.add_argument("--dump-r0", type=int, default=0, metavar="N",
                     help="after each --call, print N bytes at the returned r0")
     ap.add_argument("--gp420", metavar="WxH:OUT.png[:IN.jpg]",
-                    help="r0 = GP420 passes a test photo buffer (a grey ramp, or IN.jpg resized; needs "
+                    help="r0 = GP420 passes a test photo buffer (a gray ramp, or IN.jpg resized; needs "
                          "Pillow), saved half size to OUT.png")
     ap.add_argument("--run-fw", action="append", default=[], metavar="LO-HI",
                     help="let firmware code in this address range run instead of stopping (e.g. the "
@@ -309,9 +309,9 @@ def main():
 
     FRAME, W, H = 0x700000, 160, 80
     mu.mem_map(FRAME, 0x10000)
-    for y in range(H):  # test picture: horizontal grey ramp, darker at the bottom
-        grey = [(40 + x - y // 2) & 0xFF for x in range(W)]
-        row = b"".join(struct.pack("<H", (g & 0xF8) << 8 | (g & 0xFC) << 3 | g >> 3) for g in grey)
+    for y in range(H):  # test picture: horizontal gray ramp, darker at the bottom
+        gray = [(40 + x - y // 2) & 0xFF for x in range(W)]
+        row = b"".join(struct.pack("<H", (g & 0xF8) << 8 | (g & 0xFC) << 3 | g >> 3) for g in gray)
         mu.mem_write(FRAME + y * W * 2, row)
     GP = 0x800000
     if args.gp420:
