@@ -6,7 +6,7 @@ Usage:
   python3 tools/make_sd_update.py charmera_loader.bin      # SD card install file
 
 The dump is the camera's whole 2 MB flash (flasher/ can read it). The firmware build (v008 or
-v012, see tools/fwaddrs.py) is recognised from the dump. This applies two changes and leaves
+v012, see tools/fwaddrs.py) is recognized from the dump. This applies two changes and leaves
 every other byte as it was:
   - JPEG quality 85/75/80 becomes 92/85/90
   - the stock update check at RAM 0x21624 becomes the SD card loader (loader.S)

@@ -18,7 +18,7 @@ build returns at once on the other, before it calls any firmware code.
 
 ## What differs in v012
 - **Code below about 0x39f90 is at the same addresses.** This covers the updater and update check
-  (0x2117c, 0x21624), the SD mount handler, start-up, photo mode, the live preview, the colour setter
+  (0x2117c, 0x21624), the SD mount handler, start-up, photo mode, the live preview, the color setter
   and sound init.
 - **0x3a000–0x55000 is rewritten:** this is the sensor driver.
 - **Later code moves by +0x37c to +0x428**, for example the file functions, sprintf and the image
@@ -28,7 +28,7 @@ build returns at once on the other, before it calls any firmware code.
 - **Flash layout is unchanged:** the firmware plus resources still end at 0x168e99, and the resource
   pack at 0x120000 is byte-identical. So the 0x169000-byte SD update file and the settings-block
   erase work as on v008.
-- **Colour calibration differs.** In v012 the stock normal mode sends chroma gains 54/54 and 48/48,
+- **Color calibration differs.** In v012 the stock normal mode sends chroma gains 54/54 and 48/48,
   where v008 sends 40/40 and 32/32. The film looks are written for 32 = normal, so on v012 every gain
   is scaled by 48/32 (`FW_GAIN`, `gain_normal` in fwaddrs.py). That factor is an estimate from the
   stock values and has not been judged on photos.
@@ -48,7 +48,7 @@ build returns at once on the other, before it calls any firmware code.
 4. **Whole-function equivalence:** each patched function was compared word by word. Every difference
    had to be a branch to the mapped target, a RAM literal moved by −0x300, a mapped code literal, or a
    PC-relative offset. The only real differences are:
-   - the v012 colour calibration immediates in the setter's mode 0;
+   - the v012 color calibration immediates in the setter's mode 0;
    - a small change at the end of the capture set-up function 0x6db50, away from the patched gate.
 
 The one-off matching scripts (`addrmap.py`, `port_v012.py`, `semeq.py`) are not part of this repository; they need both dumps and can be shared on request. `tools/fwaddrs.py` holds their result.
@@ -59,7 +59,7 @@ unicorn 2.1.4 and the v012 dump `charmera-v012-2026-01-12-clean.bin`.
 
 | Check | Result |
 |---|---|
-| `build.py` on the v012 dump | recognised as v012. The loader (160/172 bytes) calls open 0xe3270, malloc 0x544, read 0xe32d0, close 0xe2d08 and free 0x560; `LOADER_RESULT` 0x216ac is `mov r0, #0` |
+| `build.py` on the v012 dump | recognized as v012. The loader (160/172 bytes) calls open 0xe3270, malloc 0x544, read 0xe32d0, close 0xe2d08 and free 0x560; `LOADER_RESULT` 0x216ac is `mov r0, #0` |
 | Install file vs the loader image | differs only in the 12-digit version at 0x218d0 |
 | `emulate_updater.py` install, on the factory v012 image | finishes. Writes 0x000000–0x168FFF and the final erase hits 0x170000. Changed sectors: 0x0e000 (JPEG quality), 0x21000 (loader and version), and settings. Photos from 0x180000 are unchanged |
 | `emulate_updater.py` restore, on the image after install | finishes. The firmware region is back to factory byte for byte, and photos are unchanged |
@@ -84,7 +84,7 @@ One Charmera Millennium Edition, which originally had a blue UI, an OV9732-famil
 624-byte no-EXIF photo header:
 - The stock SD updater accepted the install file, and Upgrade ran to 100 %.
 - Live view works after the install.
-- A photo taken with UltraMax 400 saved at 1440x1080, with the film border and name. Colours
+- A photo taken with UltraMax 400 saved at 1440x1080, with the film border and name. Colors
   look plausible on first sight; the gain factor still needs a proper look.
 - The PLAY menu changed a setting and saved it to `HACK.INI`, and the next boot read it back.
 - `HACKLOG.TXT` matched the emulator line for line. The only differences were run-time values:
@@ -97,7 +97,7 @@ One Charmera Millennium Edition, which originally had a blue UI, an OV9732-famil
   should freeze live view, as v006/v008 do on OV9732 cameras. The photo header tells them apart.
   In code, v006/v008 photos use a 1,424-byte header with EXIF and v012 photos a 624-byte header
   without.
-- **Colour factor.** The 48/32 gain factor still needs judging on photos; edit `gain_normal` to
+- **Color factor.** The 48/32 gain factor still needs judging on photos; edit `gain_normal` to
   tune it.
 - **Restore.** Keep the v012 restore file and a v012 `HACK.BIN` together, because the restore path
   needs a working `HACK.BIN`.

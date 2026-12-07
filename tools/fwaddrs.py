@@ -21,7 +21,7 @@ BUILDS = {
         "sha1": "91499bd3bff3acde053cb8c8255a73cdeb6e3d33",   # file 0x000000-0x168FFF
         # word that differs between builds: the sprintf veneer's Thumb target
         "id": (0xDE760, 0x000DA8E5),
-        # chroma gain the stock "normal" mode sends with the second colour command;
+        # chroma gain the stock "normal" mode sends with the second color command;
         # film looks are written for 32 = normal
         "gain_normal": 32,
         "addr": {
