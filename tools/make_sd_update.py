@@ -43,8 +43,10 @@ def main():
     args = ap.parse_args()
 
     img = bytearray(open(args.image, "rb").read())
+    if len(img) == 0x169000:          # firmware-only file: the rest counts as erased flash
+        img = bytearray(img) + b"\xff" * (0x200000 - 0x169000)
     if len(img) != 0x200000:
-        sys.exit("expected a 2 MB flash image")
+        sys.exit("expected a 2 MB flash image or a 0x169000-byte firmware file")
     if args.restore:
         # Refuse anything but unmodified factory firmware: check each place the mods patch.
         if bytes(img[VERSION_AT:VERSION_AT + 12]) != STOCK_VERSION \

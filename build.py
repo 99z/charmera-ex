@@ -65,14 +65,19 @@ def assemble(src, base, tmp, symbols):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("dump", help="unmodified 2 MB factory flash dump")
+    ap.add_argument("dump", help="unmodified 2 MB factory flash dump, or 0x169000-byte firmware file")
     ap.add_argument("-o", "--output", default=os.path.join(HERE, "charmera_loader.bin"))
     ap.add_argument("--listing", action="store_true", help="print disassembly")
     args = ap.parse_args()
 
     image = bytearray(open(args.dump, "rb").read())
+    if len(image) == FIRMWARE_END:
+        # a firmware-only file (0x000000-0x168FFF), such as a published restore file: the rest of
+        # the chip is not used by the install file, so treat it as erased flash
+        image += b"\xff" * (FLASH_SIZE - FIRMWARE_END)
     if len(image) != FLASH_SIZE:
-        sys.exit(f"{args.dump} is {len(image)} bytes; expected a 2 MB flash dump.")
+        sys.exit(f"{args.dump} is {len(image)} bytes; expected a 2 MB flash dump "
+                 f"or a 0x{FIRMWARE_END:X}-byte firmware file.")
     build = fwaddrs.identify_factory(image)
     if build is None:
         sys.exit("This is not an unmodified firmware these patches were written for "
