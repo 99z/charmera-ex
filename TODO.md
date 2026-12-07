@@ -18,4 +18,6 @@
   (31.9 KB code and data + 23.2 KB `.bss`), leaving about 9 KB for more fun features.
 - [ ] **v008 (SP140A) on a camera.** Built and emulator-tested only.
 - [ ] **THEME label in other languages.**
+- [ ] **Christmas theme.** A festive interface theme (for example red and green, or a pattern
+  such as candy-cane stripes or snowflakes) alongside the existing 13.
 - [ ] **Optional boot logo at install time,** with a couple of original logos to choose from.
