@@ -1,5 +1,7 @@
 # Charmera EX
 
+![Charmera EX](assets/banner.png)
+
 **Unofficial custom firmware for the Kodak Charmera keychain camera.** Film looks, borders and
 frames, photo effects and interface themes, loaded from the SD card at every boot.
 
@@ -120,6 +122,7 @@ Firmware addresses for both builds are in `tools/fwaddrs.py`. What is known abou
 - **[the-dumping-grounds](https://github.com/the-dumping-grounds)**: the public v006, v008_test and
   v012 firmware images.
 - **kpark9662**, in charmera-film-mods issue #1: identified the OV9732 sensor in later cameras.
+- The banner is set in **Sazanami Gothic** (`assets/make_banner.py` draws it).
 
 ## License
 MIT (see [LICENSE](LICENSE)). It covers the code in this repository only, not Kodak's or
