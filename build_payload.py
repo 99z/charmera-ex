@@ -27,6 +27,8 @@ SDK = os.path.join(HERE, "sdk")
 CFLAGS = ["-mcpu=arm7tdmi", "-marm", "-Os", "-fPIE", "-ffreestanding", "-fno-builtin",
           "-fno-tree-loop-distribute-patterns", "-ffunction-sections", "-Wall", "-I", SDK]
 MAX_SIZE = 0x10000  # the loader reads at most 64 KB
+VERSION = open(os.path.join(HERE, "VERSION")).read().strip()
+CFLAGS.append(f'-DCEX_VERSION="{VERSION}"')
 
 
 def tool(name):
@@ -82,7 +84,7 @@ def main():
             f.write(bytes(MAX_SIZE - size))
     if bss_end > MAX_SIZE:
         sys.exit(f"Payload needs {bss_end} bytes with .bss; the loader's buffer is {MAX_SIZE}.")
-    print(f"{args.output}  {size} bytes (+{bss_end - size} bytes .bss, padded to {MAX_SIZE}), firmware build {args.fw}")
+    print(f"Charmera EX {VERSION}: {args.output}  {size} bytes (+{bss_end - size} bytes .bss, padded to {MAX_SIZE}), firmware build {args.fw}")
 
 
 if __name__ == "__main__":

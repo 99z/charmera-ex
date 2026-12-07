@@ -1,8 +1,9 @@
 # Firmware images and dumps contain Kodak/GeneralPlus firmware and personal data
 # (photos and settings stored in the camera). Never commit them.
 *.bin
-!HACK.BIN
 JH_5408*
+# Built payloads go in release archives, not in the repository
+HACK.BIN
 
 # Photos and card contents
 *.jpg
