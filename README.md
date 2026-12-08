@@ -9,21 +9,19 @@ frames, photo effects and interface themes, loaded from the SD card at every boo
 > I used an LLM (Claude) to reverse-engineer the firmware, write the code,
 > and tested the results on my own cameras. The README is edited by hand.
 
-## What it adds
-**Looks**
-- **16 film looks** replacing the stock filters, with custom color, contrast, sharpness and
+## New features
+**Taking photos**
+- **16 film filters** replacing the stock filters. Each has custom color, contrast, sharpness and
   exposure: Gold 200, Portra 160/400/800, Ektar 100, UltraMax 400, ColorPlus 200,
   Ektachrome E100, Kodachrome 64, Vision3 500T, Tri-X 400, BW400CN, plus Coral, Honey, Teal and
   Violet
-- **Settings menu** in photo mode (press PLAY): exposure, contrast, fade, saturation, warmth,
+- **Pixel filters:** two-tone black/white, red, blue and amber, an ordered dither, and a four-green
+  handheld-console look, all previewed live
+- **Color lottery filter:** every photo gets a new random color interpretation, previewed live
+- **Fine-tune settings** in photo mode (press PLAY): exposure, contrast, fade, saturation, warmth,
   white balance, sharpness, border, flash, burst, lottery, grain and PIXEL
-
-**On saved photos**
 - **Borders:** a film edge with sprocket holes, the film's name and the frame number, or one of
   the camera's four built-in frames (film strip, retro desktop, pixel stickers, 1987 camera)
-- **PIXEL modes:** two-tone black/white, red, blue and amber, an ordered dither, and a four-green
-  handheld-console look, all previewed live
-- **Color lottery:** every photo gets a new random color interpretation, previewed live
 - **Film grain**, **burst** (up to 5 shots per press) and **JPEG quality 92** (stock is 85)
 
 **Interface**
@@ -32,7 +30,7 @@ frames, photo effects and interface themes, loaded from the SD card at every boo
   with THEME on the camera's Settings page.
 - Boot straight to photo mode, button clicks off
 
-## Which cameras
+## Camera support
 Charmera cameras shipped with one of two firmware builds, depending on their image sensor. Every
 build reports the same version, `202505201029`.
 
@@ -45,21 +43,14 @@ To tell which one your camera needs, run `python3 tools/which_build.py PICT0001.
 it took on its **original** firmware. Flashing the wrong build leaves photo and video mode frozen
 until you flash the right one.
 
-## Install
-See [docs/INSTALL.md](docs/INSTALL.md). In short: you build an install file from the public
-firmware image for your camera's build (or your own dump), and the camera's own SD updater
-installs a small loader. After that the camera runs `HACK.BIN` from the card at every boot, so
-removing that file turns Charmera EX off. [docs/RESTORE.md](docs/RESTORE.md) goes back to
-factory firmware.
-
+## Installation
 > [!WARNING]
 > Always update the card with a card reader, not through the camera's USB connection. In USB disk
 > mode, modified files can be left truncated and the card's file system damaged.
 
-If the camera looks completely stock, `HACK.BIN` is missing, damaged or for the other build:
-it checks itself and does nothing rather than run damaged.
+See [docs/INSTALL.md](docs/INSTALL.md).
 
-## Using it
+## Usage
 - **Photo mode:** up/down switch films. PLAY opens the settings menu: up/down change a value,
   PLAY moves to the next row, SHUTTER closes and saves. The last row opens the gallery.
 - **Settings page:** THEME (page 2, where FORMAT was) switches to the next theme on each press.
