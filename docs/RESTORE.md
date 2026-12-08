@@ -20,7 +20,8 @@ Millennium Edition, for example), only a dump of its own chip can bring that bac
 6. Delete the `JH_5408…`, `HACK.BIN`, `HACK.INI` and `HACKLOG.TXT` files from the card.
 
 ## Notes
-- The camera's own settings reset to factory defaults. Photos are not touched.
+- The camera's own settings reset to factory defaults. Photos on the SD card are untouched;
+  photos in the camera's internal memory will likely no longer be listed, so copy them off first.
 - Keep only **one** `JH_5408…` file on the card. With both an install and a restore file
   present, the camera could keep switching between them.
 - To install Charmera EX again later, follow [INSTALL.md](INSTALL.md).

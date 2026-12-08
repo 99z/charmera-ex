@@ -73,7 +73,8 @@ unchanged:
 **What changes:**
 - **Settings:** the camera's own settings reset to factory defaults, as with an official update.
   Charmera EX's settings live in `HACK.INI` and aren't affected.
-- **Photos:** internal and SD card photos are untouched.
+- **Photos:** photos on the SD card are untouched. Photos in the camera's internal memory (taken
+  without a card) will likely no longer be listed, so copy them off first.
 - **JPEG quality** goes from 85 to 92.
 - **Updater:** the loader takes over the stock SD update check: later `JH_5408…` files are
   ignored, except the restore file (with `HACK.BIN` on the card).

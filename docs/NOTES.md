@@ -21,8 +21,8 @@ Addresses are RAM addresses; file offset = RAM + 0x200.
   at (end of file + 64 KB) — meant to reset the settings block 0x170000 after an official file
   ending ~0x169000. A full 2 MB file makes that 0x210000, which wraps to 0x010000 and bricks.
   Safe files end at 0x169000 (tools/make_sd_update.py; verify with tools/emulate_updater.py).
-  Flash layout: firmware+resources 0x000000–0x168EFF, settings 0x170000–0x172FFF (+ header
-  0x17F000), internal photos 0x180000+. Flash ops: 0x1b20 erase 64 KB (SPI 0xD8),
+  Flash layout: firmware+resources 0x000000–0x168EFF, settings 0x170000–0x172FFF (+ the
+  internal-photo directory at 0x17F000, per charmera-toolkit), internal photos 0x180000+. Flash ops: 0x1b20 erase 64 KB (SPI 0xD8),
   0x1aec program 256 B, 0x119c read 256 B.
 - Factory restore on a loader camera: HACK.BIN patches the loader's result at `0x216ac` to 1 after
   a find-first into `0x110c54` (mods/restore.c); restored firmware's check returns 0 for its own

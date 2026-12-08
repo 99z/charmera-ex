@@ -9,7 +9,8 @@ makes the erase wrap to 0x010000 (firmware code) and bricks the camera.
 
 This tool therefore writes only 0x000000-0x168FFF (firmware + resources):
   - the post-update erase hits 0x170000 (settings reset, as with an official update)
-  - internal photos at 0x180000+ are never touched
+  - internal photo data at 0x180000+ is never touched, but the same erase clears the
+    internal-photo directory at 0x17F000, so the camera likely stops listing those photos
   - no personal data from the source image is included
 
 Usage:

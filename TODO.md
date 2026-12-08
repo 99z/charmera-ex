@@ -29,3 +29,28 @@
 - [ ] **Christmas theme.** A festive interface theme (for example red and green, or a pattern
   such as candy-cane stripes or snowflakes) alongside the existing 13.
 - [ ] **Optional boot logo at install time,** with a couple of original logos to choose from.
+
+## Ideas from [charmera-toolkit](https://github.com/daemond-dev/charmera-toolkit)
+MIT-licensed; credit it and keep its notice for anything ported. Patch lists are in its
+`charmera_toolkit/recipes.json` (v012 file offsets = VA + 0x200); notes in its `docs/`.
+- [ ] **THEME as its own row below FORMAT** (and keep FORMAT). Their `v012/volume-led` mod
+  (tested on a v012 camera) adds rows after FORMAT: extra IDs in the item list at 0xFFCE9, list
+  count 7 → 9 at 0x16E28/0x16E4C, the page drawer (0x174D8–0x17814) placing rows by absolute
+  row number, and two small routines for the second row's x and the cursor arrow. Doable as RAM
+  patches, with the routines in the payload.
+- [ ] **Volume row:** the firmware's own Volume item (string ID 0x3A, handler 0x1966C) is built in
+  but not listed; it sets settings record +0x19 (UI sounds 0–8) and +0x05 (playback).
+- [ ] **EXIF date in photos** (their v0.26, tested on v012): Make/Model Kodak/Charmera and the
+  camera clock's date. Stock v012 writes no EXIF, so photos have no capture date.
+- [ ] **Capture flash:** blank the live view for ~120 ms at the shutter, so a shot is visible
+  even with sounds off.
+- [ ] **More settings via `HACK.INI`:** auto power-off (record +0x01) and audio standby (+0x51).
+- [ ] **`which_build.py`:** name photos from their builds: v0.21–v0.24 look like v006 but the
+  camera is an OV9732; v0.26+ have a 0x340-byte header with EXIF Software "v0.2x" (OV9732).
+- [ ] **Troubleshooting: Android rejects the card.** The camera formats cards exFAT and never
+  clears the dirty flag; FAT32 with MBR partition type 0x0C fixes it (their `docs/05-CARDS.md`).
+- [ ] **Internal photos after install/restore:** confirm on a camera that photos taken without a
+  card stop being listed (their claim: the photo directory at 0x17F000 shares the erased
+  settings block). The docs now say so as "likely".
+- [ ] **Tell them a custom boot logo works on a camera.** Their `docs/09-RESOURCES.md` says it's
+  untested; ours has run since 2026-12-03. Draft a comment for review first.
