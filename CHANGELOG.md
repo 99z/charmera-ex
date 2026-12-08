@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-12-07)
 The first Charmera EX release, based on
 [charmera-film-mods](https://github.com/Hyperlite-Media/charmera-film-mods) by Hyperlite Media.
 New compared with charmera-film-mods:

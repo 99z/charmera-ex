@@ -1,13 +1,13 @@
 # TODO
 
 ## Before v1.0
-- [ ] **Camera check: stock frames.** One photo each with STRIP, DESKTOP, STICKERS and 1987.
+- [x] **Camera check: stock frames.** One photo each with STRIP, DESKTOP, STICKERS and 1987.
   This also confirms the 240 KB frame buffer fits in memory at capture time.
-- [ ] **Camera check: one border for all films.** Switch films; the border should stay the same.
-- [ ] **Camera check: PIXEL live view.** Is the preview smooth in each mode, especially
+- [x] **Camera check: one border for all films.** Switch films; the border should stay the same.
+- [x] **Camera check: PIXEL live view.** Is the preview smooth in each mode, especially
   GB GREEN?
-- [ ] **Camera check: Settings page in another language.** The THEME label is English-only.
-- [ ] **Camera pass with 1.0.0-rc1** (on the card since 2026-12-07, with the release `HACK.INI`):
+- [x] **Camera check: Settings page in another language.** The THEME label is English-only.
+- [x] **Camera pass with 1.0.0-rc1** (on the card since 2026-12-07, with the release `HACK.INI`):
   `HACKLOG.TXT` starts with "Charmera EX 1.0.0-rc1", boots to photo mode, and the checks above,
   plus a quick look at themes, the menu and the film looks.
 - [x] **Packaging:** `tools/make_release.py` builds `dist/charmera-ex-<VERSION>.zip` (both
