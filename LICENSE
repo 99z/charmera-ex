@@ -1,4 +1,37 @@
-MIT License
+Charmera EX is based on charmera-film-mods by Hyperlite Media. Two licenses apply:
+
+- Everything written for Charmera EX is under the Zero-Clause BSD license (0BSD) below. You can
+  use it with no conditions at all, not even attribution. That covers every file added by
+  Charmera EX (mods/extras.c, mods/frames.c, mods/pixel.c, mods/theme.c, tools/fwaddrs.py,
+  tools/which_build.py, tools/emulate_loader.py, docs/INSTALL.md, docs/RESTORE.md,
+  docs/PORTING_V012.md, assets/, among others) and the changes Charmera EX made to the other
+  files.
+
+- Code that comes from charmera-film-mods stays under its original MIT license below. It is
+  still part of most of the other files (the loader, mods/film.c, mods/border.c, sdk/, the build
+  and SD update tools, the emulators). If you copy that code, keep the MIT copyright and
+  permission notice with it.
+
+Neither license covers Kodak's or GeneralPlus's firmware, names or trademarks. No firmware is
+included in this repository.
+
+-------------------------------------------------------------------------------
+Zero-Clause BSD (0BSD): Charmera EX
+
+Copyright (C) 2026 99z
+
+Permission to use, copy, modify, and/or distribute this software for any purpose with or
+without fee is hereby granted.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS
+SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE
+AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
+NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE
+OF THIS SOFTWARE.
+
+-------------------------------------------------------------------------------
+MIT License: charmera-film-mods
 
 Copyright (c) 2026 Hyperlite Media
 

@@ -7,8 +7,14 @@
 - [ ] **Camera check: PIXEL live view.** Is the preview smooth in each mode, especially
   GB GREEN?
 - [ ] **Camera check: Settings page in another language.** The THEME label is English-only.
-- [ ] **First release:** set `VERSION` to 1.0.0, build `v012/HACK.BIN` and `v008/HACK.BIN`,
-  attach them with `HACK.INI` to a GitHub release, and make the repository public.
+- [ ] **Camera pass with 1.0.0-rc1** (on the card since 2026-12-07, with the release `HACK.INI`):
+  `HACKLOG.TXT` starts with "Charmera EX 1.0.0-rc1", boots to photo mode, and the checks above,
+  plus a quick look at themes, the menu and the film looks.
+- [x] **Packaging:** `tools/make_release.py` builds `dist/charmera-ex-<VERSION>.zip` (both
+  `HACK.BIN` builds, `HACK.INI`, docs, license, changelog, SHA256SUMS), reproducibly.
+  License: 0BSD for Charmera EX's own work, MIT kept for the charmera-film-mods code.
+- [ ] **First release:** set `VERSION` to 1.0.0 and date the changelog, run
+  `tools/make_release.py`, attach the zip to a GitHub release, and make the repository public.
 - [ ] **Reply in [Project-Sirius#2](https://github.com/Khimira/Project-Sirius/issues/2)** with a
   link to the release. The people there may like the themes. Draft it for review first.
   Possibly the same in [charmera-film-mods#1](https://github.com/Hyperlite-Media/charmera-film-mods/issues/1).

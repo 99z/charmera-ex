@@ -125,6 +125,10 @@ Firmware addresses for both builds are in `tools/fwaddrs.py`. What is known abou
 - The banner is set in **Sazanami Gothic** (`assets/make_banner.py` draws it).
 
 ## License
-MIT (see [LICENSE](LICENSE)). It covers the code in this repository only, not Kodak's or
-GeneralPlus's firmware, names or trademarks. Film stock names identify the look each mode
-imitates. No firmware images are included or distributed here.
+Everything written for Charmera EX is under the **Zero-Clause BSD license (0BSD)**: use it for
+anything, with no conditions. Code that comes from charmera-film-mods stays under its original
+**MIT license**, so keep Hyperlite Media's notice if you copy that code. Details are in
+[LICENSE](LICENSE).
+
+Neither covers Kodak's or GeneralPlus's firmware, names or trademarks. Film stock names identify
+the look each mode imitates. No firmware images are included or distributed here.
