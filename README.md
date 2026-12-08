@@ -6,8 +6,8 @@
 frames, photo effects and interface themes, loaded from the SD card at every boot.
 
 > [!WARNING]
-> I used an LLM (Claude) to reverse-engineer the firmware, write the code and write these docs,
-> and tested the results on my own cameras.
+> I used an LLM (Claude) to reverse-engineer the firmware, write the code,
+> and tested the results on my own cameras. The README is edited by hand.
 
 ## What it adds
 **Looks**
