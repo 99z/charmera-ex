@@ -15,9 +15,8 @@
   License: 0BSD for Charmera EX's own work, MIT kept for the charmera-film-mods code.
 - [x] **First release:** set `VERSION` to 1.0.0 and date the changelog, run
   `tools/make_release.py`, attach the zip to a GitHub release, and make the repository public.
-- [ ] **Reply in [Project-Sirius#2](https://github.com/Khimira/Project-Sirius/issues/2)** with a
-  link to the release. The people there may like the themes. Draft it for review first.
-  Possibly the same in [charmera-film-mods#1](https://github.com/Hyperlite-Media/charmera-film-mods/issues/1).
+- [x] **Reply in [Project-Sirius#2](https://github.com/Khimira/Project-Sirius/issues/2)** with a
+  link to the release (posted 2026-12-07).
 
 ## Later
 - [ ] **Screenshots in the README,** perhaps as a table, showing some of the additions: a photo
