@@ -13,13 +13,16 @@
 - [x] **Packaging:** `tools/make_release.py` builds `dist/charmera-ex-<VERSION>.zip` (both
   `HACK.BIN` builds, `HACK.INI`, docs, license, changelog, SHA256SUMS), reproducibly.
   License: 0BSD for Charmera EX's own work, MIT kept for the charmera-film-mods code.
-- [ ] **First release:** set `VERSION` to 1.0.0 and date the changelog, run
+- [x] **First release:** set `VERSION` to 1.0.0 and date the changelog, run
   `tools/make_release.py`, attach the zip to a GitHub release, and make the repository public.
 - [ ] **Reply in [Project-Sirius#2](https://github.com/Khimira/Project-Sirius/issues/2)** with a
   link to the release. The people there may like the themes. Draft it for review first.
   Possibly the same in [charmera-film-mods#1](https://github.com/Hyperlite-Media/charmera-film-mods/issues/1).
 
 ## Later
+- [ ] **Screenshots in the README,** perhaps as a table, showing some of the additions: a photo
+  in the GB GREEN PIXEL mode, a custom theme (e.g. a pattern on the Settings page), a built-in
+  frame, the PLAY menu.
 - [ ] **Brainstorm the spare payload space.** `HACK.BIN` uses about 55 KB of the loader's 64 KB
   (31.9 KB code and data + 23.2 KB `.bss`), leaving about 9 KB for more fun features.
 - [ ] **v008 (SP140A) on a camera.** Built and emulator-tested only.
