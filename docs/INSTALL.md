@@ -16,7 +16,7 @@ python3 tools/which_build.py PICT0001.jpg
   Edition. Supported.
 - **v006/v008_test** (1,424-byte header with EXIF): SP140A-class cameras. Experimental.
 
-Photos taken after flashing another firmware won't work. If unsure, see the sensor check in
+Photos taken after flashing another firmware can't tell you this. If unsure, see the sensor check in
 [charmera-film-mods#1](https://github.com/Hyperlite-Media/charmera-film-mods/issues/1).
 
 ## 2. Get the firmware image
@@ -75,8 +75,8 @@ unchanged:
   Charmera EX's settings live in `HACK.INI` and aren't affected.
 - **Photos:** internal and SD card photos are untouched.
 - **JPEG quality** goes from 85 to 92.
-- **Updater:** the loader replaces the stock SD updater; future `JH_5408…` files are ignored
-  except the restore file.
+- **Updater:** the loader takes over the stock SD update check: later `JH_5408…` files are
+  ignored, except the restore file (with `HACK.BIN` on the card).
 
 ## Updating Charmera EX
 Copy the new `HACK.BIN` to the card with a card reader, replacing the old one. Keep your
