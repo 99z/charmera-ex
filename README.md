@@ -58,24 +58,8 @@ See [docs/INSTALL.md](docs/INSTALL.md).
   rebuild needed. **HACKLOG.TXT** says what was applied at the last boot, starting with the
   version.
 
-## Build from source
-Needs `arm-none-eabi-gcc` on your PATH (Arm GNU Toolchain 15.2 is what releases are built with)
-and Python 3. The emulator tools also need `pip install unicorn capstone pillow`.
-
-```bash
-python3 build_payload.py --fw v012 -o build/v012/HACK.BIN
-python3 build_payload.py --fw v008 -o build/v008/HACK.BIN
-```
-
-Run a payload against the real firmware in the emulator before trying it on a camera (it uses
-`charmera_loader.bin` from `build.py`):
-
-```bash
-python3 tools/emulate.py build/v012/HACK.BIN --ini HACK.INI
-```
-
-Firmware addresses for both builds are in `tools/fwaddrs.py`. What is known about the camera is in
-[docs/NOTES.md](docs/NOTES.md) and [docs/PORTING_V012.md](docs/PORTING_V012.md).
+## Development
+To build from source or modify the firmware, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 Charmera EX is based on [charmera-film-mods](https://github.com/Hyperlite-Media/charmera-film-mods)
