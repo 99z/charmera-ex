@@ -86,30 +86,6 @@ python3 tools/emulate.py build/v012/HACK.BIN --ini HACK.INI
 Firmware addresses for both builds are in `tools/fwaddrs.py`. What is known about the camera is in
 [docs/NOTES.md](docs/NOTES.md) and [docs/PORTING_V012.md](docs/PORTING_V012.md).
 
-### Rules for payloads
-- ARMv4 only (`-mcpu=arm7tdmi`); the build script sets this.
-- No static tables of pointers: only the GOT is relocated. Use `char name[n][len]` tables for
-  strings, and integer tables freely.
-- Up to 64 KB including `.bss`. `HACK.BIN` is always padded to 64 KB, so updating it never
-  changes its size.
-- Verify instructions before patching (`patch32` does this).
-
-## Files
-- `loader.S`, `build.py`: the SD card loader, and the firmware image built from a factory image
-- `tools/make_sd_update.py`, `tools/emulate_updater.py`: the SD card install and restore files,
-  and their emulator check
-- `tools/which_build.py`: which build a camera needs, from one of its photos
-- `tools/emulate.py`, `tools/emulate_loader.py`: run the payload and the loader in an emulator
-- `tools/fwaddrs.py`: every firmware address, per build
-- `flasher/`: read and write the flash chip through an Adafruit Trinket M0
-- `mods/film.c`: film looks, on-screen names, settings menu, flash control, borders
-- `mods/border.c`, `mods/frames.c`: the film border, and the camera's built-in frames
-- `mods/extras.c`, `mods/pixel.c`: color lottery, grain, burst, date stamp, PIXEL modes
-- `mods/theme.c`: interface themes and the THEME row on the Settings page
-- `mods/presets.c`, `mods/sounds.c`, `mods/boot.c`, `mods/keys.c`, `mods/language.c`,
-  `mods/restore.c`: stock-filter presets, sounds, boot to photo mode, key hook, language lock,
-  factory restore
-
 ## Credits
 Charmera EX is based on [charmera-film-mods](https://github.com/Hyperlite-Media/charmera-film-mods)
 by Hyperlite Media (MIT), which added the SD card loader, film looks, film borders and settings
