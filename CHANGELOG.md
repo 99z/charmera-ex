@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 (2026-12-20)
+A docs release: `HACK.BIN` is unchanged apart from its version string.
+
 **Cameras**
 - **v008 (SP140A-class) is supported:** a user ran 1.0.0's v008 build on a camera, with live view,
   film looks, themes, photos and video all working

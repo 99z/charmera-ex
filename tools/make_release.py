@@ -5,7 +5,7 @@ Usage: python3 tools/make_release.py [-o OUTDIR]
 
 Builds HACK.BIN for both firmware builds and packs, into dist/charmera-ex-<VERSION>.zip:
   charmera-ex-<VERSION>/v012/HACK.BIN   OmniVision OV9732 cameras (supported)
-  charmera-ex-<VERSION>/v008/HACK.BIN   SP140A-class cameras (experimental)
+  charmera-ex-<VERSION>/v008/HACK.BIN   SP140A-class cameras (supported)
   charmera-ex-<VERSION>/HACK.INI        default settings
   charmera-ex-<VERSION>/INSTALL.md, RESTORE.md, LICENSE, CHANGELOG.md, SHA256SUMS
 No firmware is included: install files are built from a firmware image by each user.
@@ -20,7 +20,7 @@ import zipfile
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILDS = (("v012", "OmniVision OV9732 cameras, including the Millennium Edition (supported)"),
-          ("v008", "SP140A-class cameras (experimental: not yet tested on a camera)"))
+          ("v008", "SP140A-class cameras (supported, tested on a camera by a user)"))
 
 
 def main():
