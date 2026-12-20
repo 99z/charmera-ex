@@ -31,17 +31,18 @@ frames, photo effects and interface themes, loaded from the SD card at every boo
 - Boot straight to photo mode, button clicks off
 
 ## Camera support
-Charmera cameras shipped with one of two firmware builds, depending on their image sensor. Every
+Charmera cameras have one of two image sensors, and each needs its own firmware build. Every
 build reports the same version, `202505201029`.
 
 | Build | Sensor | Status |
 |---|---|---|
-| **v012** | OmniVision OV9732 (later cameras, including the Millennium Edition) | **supported**, tested on a camera |
-| **v008** | SuperPix SP140A-class (first cameras) | **experimental**: built and emulator-tested, not yet run on a camera |
+| **v012** | OmniVision OV9732 (including the Millennium Edition) | **supported**, tested on a camera |
+| **v008** | SuperPix SP140A-class | **supported**, tested on a camera by a user ([#1](https://github.com/99z/charmera-ex/issues/1)) |
 
-To tell which one your camera needs, run `python3 tools/which_build.py PICT0001.jpg` on a photo
-it took on its **original** firmware. Flashing the wrong build leaves photo and video mode frozen
-until you flash the right one.
+For a hint which one your camera needs, run `python3 tools/which_build.py PICT0001.jpg` on a photo
+it took on its **original** firmware. A photo with EXIF means SP140A; one without usually means
+OV9732, but not always. Flashing the wrong build leaves photo and video mode frozen until you
+flash the right one, which works from the card ([INSTALL.md](docs/INSTALL.md#troubleshooting)).
 
 ## Installation
 > [!WARNING]

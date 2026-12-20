@@ -93,10 +93,12 @@ One Charmera Millennium Edition, which originally had a blue UI, an OV9732-famil
   yellow UI and frames. No Millennium dump is public to restore its own look.
 
 ## Still open
-- **Choosing the build.** Confirm the sensor family before installing: v012 on an SP140A camera
-  should freeze live view, as v006/v008 do on OV9732 cameras. The photo header tells them apart.
-  In code, v006/v008 photos use a 1,424-byte header with EXIF and v012 photos a 624-byte header
-  without.
+- **Choosing the build.** v012 on an SP140A camera freezes live view, as v006/v008 do on OV9732
+  cameras (confirmed on a camera in [#1](https://github.com/99z/charmera-ex/issues/1)). The photo
+  header tells the firmware family apart, not the sensor: v006/v008 photos use a 1,424-byte
+  header with EXIF and v012 photos a 624-byte header without, but an SP140A camera in #1 shipped
+  with a build that writes the v012-style header (Q80, 4:2:0, `GPEncoder`, identical to a stock
+  OV9732 photo). EXIF still means SP140A; no EXIF only means "probably OV9732".
 - **Color factor.** The 48/32 gain factor still needs judging on photos; edit `gain_normal` to
   tune it.
 - **Restore.** Keep the v012 restore file and a v012 `HACK.BIN` together, because the restore path
@@ -105,5 +107,6 @@ One Charmera Millennium Edition, which originally had a blue UI, an OV9732-famil
   `HACK.BIN`, the loader only calls open and returns.
 
 ## Restore on a v012 camera
-The restore file must be made from a **v012** image. A v008 restore file would put the wrong sensor
-driver on the camera, and live view would freeze.
+On an OV9732 camera the restore file must be made from a **v012** image: a v008 restore file
+would put the wrong sensor driver on it, and live view would freeze. On an SP140A camera that got
+v012 by mistake, a v008 restore file is the way out ([RESTORE.md](RESTORE.md#switching-to-the-other-build)).

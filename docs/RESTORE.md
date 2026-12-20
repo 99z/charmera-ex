@@ -25,6 +25,7 @@ Millennium Edition, for example), only a dump of its own chip can bring that bac
 - Keep only **one** `JH_5408…` file on the card. With both an install and a restore file
   present, the camera could keep switching between them.
 - To install Charmera EX again later, follow [INSTALL.md](INSTALL.md).
+- **Switching builds:** see [below](#switching-to-the-other-build).
 - **Recovering a stock camera flashed with the wrong build** (photo and video mode freeze, no
   Charmera EX installed): its stock SD updater still works, but it skips any file stamped
   `202505201029`, the version every stock build reports. Build the right image with a different
@@ -34,3 +35,23 @@ Millennium Edition, for example), only a dump of its own chip can bring that bac
   ```
   Then copy that file to the card and update as above, without `HACK.BIN`. Or install
   Charmera EX right away ([INSTALL.md](INSTALL.md)), which works the same way.
+
+## Switching to the other build
+If photo and video mode freeze after installing (even without a card, or on the logo at
+start-up), the camera has the other sensor. Charmera EX still runs on it, so it can flash the
+other build's stock firmware, then you install Charmera EX for that build. Example for a camera
+that got v012 but needs v008 (swap the image names for the other way round):
+
+1. Build a restore file from the **other** build's image:
+   ```bash
+   python3 tools/make_sd_update.py charmera-v008_test-2025-11-19.bin --restore
+   ```
+2. Follow [Restore](#restore) with that file, keeping the **current** build's `HACK.BIN` (v012
+   here) on the card: it's what starts the restore. Afterwards live view works again, on stock
+   v008.
+3. Install Charmera EX for the new build ([INSTALL.md](INSTALL.md), steps 3 to 5, with the v008
+   image and the release's `v008/HACK.BIN`).
+
+This was checked in the emulator (the v012 camera's updater writes stock v008 byte for byte, and
+stock v008 then takes the v008 install) and matches what a user did on a camera in
+[#1](https://github.com/99z/charmera-ex/issues/1), with one extra step.

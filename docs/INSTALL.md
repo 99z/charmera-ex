@@ -12,9 +12,11 @@ Copy a photo the camera took on its **original** firmware to your computer, then
 python3 tools/which_build.py PICT0001.jpg
 ```
 
-- **v012** (624-byte header, no EXIF): OmniVision OV9732 cameras, including the Millennium
-  Edition. Supported.
-- **v006/v008_test** (1,424-byte header with EXIF): SP140A-class cameras. Experimental.
+- **v006/v008_test** (1,424-byte header with EXIF): SP140A-class cameras. Use the v008 image.
+- **v012** (624-byte header, no EXIF): most likely an OmniVision OV9732 camera, including the
+  Millennium Edition. Use the v012 image. At least one SP140A camera shipped with this header
+  too, so if photo mode freezes after installing, switch to v008 (see
+  [Troubleshooting](#troubleshooting)).
 
 Photos taken after flashing another firmware can't tell you this. If unsure, see the sensor check in
 [charmera-film-mods#1](https://github.com/Hyperlite-Media/charmera-film-mods/issues/1).
@@ -75,7 +77,8 @@ unchanged:
   Charmera EX's settings live in `HACK.INI` and aren't affected.
 - **Photos:** photos on the SD card are untouched. Photos in the camera's internal memory (taken
   without a card) will likely no longer be listed, so copy them off first.
-- **JPEG quality** goes from 85 to 92.
+- **JPEG quality** of photos goes from 80 to 90 (and the camera's other two quality settings
+  from 85 to 92 and 75 to 85).
 - **Updater:** the loader takes over the stock SD update check: later `JH_5408…` files are
   ignored, except the restore file (with `HACK.BIN` on the card).
 
@@ -94,5 +97,6 @@ Copy the new `HACK.BIN` to the card with a card reader, replacing the old one. K
   version and build.
 - **Something misbehaves:** delete `HACK.BIN` from the card, or boot without a card. The loader
   does nothing without it.
-- **Photo and video mode freeze:** the firmware build doesn't match the camera's sensor. Flash
-  the other build's restore file ([RESTORE.md](RESTORE.md)).
+- **Photo and video mode freeze** (even without a card, or on the logo at start-up): the
+  firmware build doesn't match the camera's sensor. Switch builds from the card, no opening
+  needed: see [RESTORE.md, switching builds](RESTORE.md#switching-to-the-other-build).

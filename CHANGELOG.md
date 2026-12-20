@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+**Cameras**
+- **v008 (SP140A-class) is supported:** a user ran 1.0.0's v008 build on a camera, with live view,
+  film looks, themes, photos and video all working
+  ([#1](https://github.com/99z/charmera-ex/issues/1)).
+- **Choosing the build:** a photo without EXIF no longer counts as proof of an OV9732 camera. At
+  least one SP140A camera shipped with that header too (#1). `which_build.py` says "probably
+  v012" and points to the fix if photo mode freezes.
+
+**Docs**
+- **Switching to the other build** from the card (RESTORE.md): a v012 camera that freezes can
+  take a v008 restore file, then the v008 install. Checked in the emulator.
+- Internal photos (taken without a card) will likely no longer be listed after an install or
+  restore; copy them off first.
+- The JPEG quality line now gives the photo setting (80 to 90).
+
 ## 1.0.0 (2026-12-07)
 The first Charmera EX release, based on
 [charmera-film-mods](https://github.com/Hyperlite-Media/charmera-film-mods) by Hyperlite Media.
