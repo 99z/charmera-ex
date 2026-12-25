@@ -152,6 +152,13 @@ Startup requests the next state at `0x6378` from literal `0x6514` (0x10d); setti
 `play_sound(n)` at `0x1e850`; ids in table `0x110344` (+4 CLICK, +6 POWERON, +8 POWEROFF,
 +0xC BEEP, +0xE IMG), filled once at boot by `0x1e240`; id 0xFFFF = silent.
 
+- UI sound level: settings byte +0x19 (0-8, default 5), getter `0x1f56c`, setter `0x1f578` (sets the
+  dirty flag +0xFA; `0x1fa80` saves to flash). `play_sound` calls the getter first and returns -1
+  without playing if it is 0; found by following that call. Same code addresses in v012.
+- Power-on sound: played at `0x61b8`, before the SD card is read; start-up does not wait for it if
+  `play_sound` returns nonzero. mods/sounds.c saves level 0 and patches the getter's `ldrb` at `0x1f570`
+  (power-on sound off on a v008 camera 2026-12-25; v012 emulator only)
+
 ## Image settings (verified on camera unless noted)
 - JPEG quality immediates: file `0xEA18` (85), `0xEA2C` (75), `0xEA34` (80), `0xEA48` (45, no SD) — patching works
 - Tone tables at file `0xF80CC` / `0xF81CC`: changing them stops the camera booting
